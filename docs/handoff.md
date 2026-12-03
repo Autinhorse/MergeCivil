@@ -25,14 +25,20 @@
 |---|---|
 | `src/v10/data.ts` | **全部数值**：建筑链 `FAMILIES`（16 条链，来自《建筑定义.xlsx》「建筑链 (修改)」）、`CORE_LEVELS`（村庄中心各级）、`RULES`、`MERGE`、`CORE`。调平衡只改这里。 |
 | `src/v10/game.ts` | v10 纯规则逻辑，不碰界面：落地、合并、移动、买地、仓库、发牌（`genOffer`）、经济结算（`economy`）、红黄绿灯、回合结算（`endTurn`）、村庄中心升级。 |
-| `src/v10/ui.ts`、`ui.css` | 可操作测试版的界面（DOM，拖动建筑）。只调 `game.ts` 的函数。 |
+| `src/v10/ui.ts`、`ui.css` | 真人试玩版的界面（2026-12-03 起：等距地图、三条命、撤销、试玩记录）。只调 `game.ts` 的函数。设计见 `docs/playtest-design.md`。 |
+| `src/v10/map.ts` | 等距地图：投影、美术图对齐、绘制、点选（按图片不透明像素）。 |
+| `src/v10/telemetry.ts` | 试玩记录：每个操作、每个大回合的局面摘要，导出 JSON。 |
+| `src/v10/art/` | `scripts/build-art.py` 从 `../References/Buildings` 生成的美术图和 `meta.json`。对照表 `docs/art-map.png`。 |
 | `index.html` | 测试版入口（v10）。 |
 | `v9.html`、`src/main.ts`、`src/game.ts`、`src/data.ts` | 旧的 v9 原型，基本不再动。 |
 | `scripts/sim10.ts` | v10 地图模拟器。有三种机器人：新手 novice、普通 normal、高手 expert。 |
+| `scripts/replay.ts` | 按试玩记录重放一局并核对。 |
+| `scripts/playtest-report.ts` | 汇总多份试玩记录，口径和模拟器一样。 |
+| `scripts/build-play.mjs` | 打包单文件 `play/v10.html`（`npm run play`）。 |
 | `play/v10.html` | 测试版打包成的单文件，双击就能玩。 |
 | `docs/v10-balance-notes.md` | 数值测试记录，以及每项默认值的理由。 |
 
-分支是 `chains16`，PR #4 合到 `big-rounds`。远端仓库是 `Autinhorse/MergeCivil`。
+远端仓库是 `Autinhorse/MergeCivil`。之前的分支都已经并进 main；2026-12-03 起的试玩版在 `playtest` 分支。
 
 ## 3. 怎么跑
 
@@ -63,11 +69,17 @@ NOINF=1 BOTS=expert N=8 TURNS=600 npx tsx scripts/sim10.ts
 
 高手机器人一局大约 3 秒。几档对比可以用后台 `&` 并行跑，再 `wait`。
 
-### 更新测试版的单文件
+### 更新试玩版的单文件
 
-1. `npx vite build`（`vite.config.ts` 里已经关了 modulePreload）。
-2. 把 `dist/assets/index-*.js` 和 `dist/assets/index-*.css` 内联进一个 HTML，写到 `play/v10.html`。
-   - JS 放在 `<script type="module">` 里，注意把 `</script` 转义。
+- `npm run play`：打包并把 JS、CSS、美术图全部内联到 `play/v10.html`（约 2.6 MB），双击就能玩。
+- 换了美术或对照表：改 `scripts/build-art.py`，跑 `npm run art`（要 Python + Pillow + numpy），再 `npm run play`。
+
+### 试玩记录
+
+- 每局自动存在浏览器本地；Game Over 时自动下载 JSON，也可以随时按“导出本局记录”。
+- `npx tsx scripts/replay.ts 记录.json`：按种子和操作重放，逐个大回合核对。
+- `npx tsx scripts/playtest-report.ts 记录目录/`：汇总成表，和模拟器对比。
+- 模拟器 `DUMP=文件 DUMP_AT=大回合`：把机器人某个大回合的局面存下来，可以塞进浏览器存档 `merge-civ-v10-save` 看。
 
 ## 4. v10 规则要点（以代码为准）
 
@@ -129,7 +141,8 @@ NOINF=1 BOTS=expert N=8 TURNS=600 npx tsx scripts/sim10.ts
 
 ### 输赢
 
-- 人均幸福连续 2 回合低于失败线就 Game Over。
+- 三条命（2026-12-03 Rex）：每个大回合结束时有一项资源红灯就扣 1 条，几项红也只扣 1；扣完 Game Over（`RULES.lives`）。
+- 旧规则“人均幸福连续 2 回合低于失败线”只在 `lives: 0` 时用。
 
 ## 5. 当前默认值和理由（摘要，详见 balance notes）
 
@@ -181,10 +194,11 @@ NOINF=1 BOTS=expert N=8 TURNS=600 npx tsx scripts/sim10.ts
    - 可以用新手和普通机器人对照，或者放慢后期节奏。
 2. **每局都以失败告终。** 第 60 个大回合以后几乎全红，需要设计一个收尾或通关条件。
 3. **电红还有约 9%。** 剩下的主要是用电建筑多了以后真的不够。
-4. **测试版是给 Rex 试玩用的简易界面，还缺：**
-   - 撤销；
+4. **试玩版（2026-12-03）还缺：**
+   - 新手引导（Rex：先不做）；
    - 建筑说明和图鉴；
-   - 适配手机触屏（拖动已经能用，但没在手机上测过）。
+   - Steam 打包（计划用 Electron 套壳）。
+   - 三条命以后局变短（高手机器人约 41 个大回合），等真人试玩数据再调。
 5. **数值多是占位值。** 原料种类和建筑链的收支表里有些还没填，见 `data.ts` 里的注释。
 6. **库存规则还没定。** 原料库存目前没有上限；Rex 暂时不要改升级花费的付法。
 

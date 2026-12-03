@@ -8,7 +8,9 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "sim": "tsx scripts/sim.ts",
-    "sim10": "tsx scripts/sim10.ts"
+    "sim10": "tsx scripts/sim10.ts",
+    "play": "node scripts/build-play.mjs",
+    "art": "python scripts/build-art.py"
   },
   "keywords": [],
   "author": "",

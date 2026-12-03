@@ -413,6 +413,8 @@ function play(bot: Bot, seed: number, verbose = false): Result {
       console.log(`T${s.turn} ${CORE_LEVELS[s.coreLevel].name}L${s.coreLevel} ${ERAS[s.era].name} 地${ownedCount(s)} 人${Math.round(s.pop)} 住${Math.round(e.housing)} 粮${Math.round(e.foodProd)}/${Math.round(e.foodNeed)} 幸福${Math.round(e.happy)}(${(e.happyRatio).toFixed(2)}) ×${s.mult} 行动力剩${s.ap} 空格${freeCells(s)} 仓库${s.warehouse.length} 建筑${s.buildings.length} ${mats}${tl.apBlocked ? ' [行动力不够合并]' : ''}${tl.plotBlocked ? ' [行动力不够买地]' : ''}${tl.quotaBlocked ? ' [地块额度满]' : ''}`);
     }
     lastEcon = economy(s);
+    // 调试：DUMP=文件 DUMP_AT=大回合，把那个大回合结束前的局面存成 JSON（可以塞进试玩版的存档看）
+    if (process.env.DUMP && rounds + 1 === Number(process.env.DUMP_AT ?? 30)) writeFileSync(process.env.DUMP, JSON.stringify(s));
     endTurn(s);
   }
   // 输因：最后 10 回合里有没有“行动力不够”

@@ -793,7 +793,7 @@ function upgradeCore(s: State) {
   if (s.era > prevEra) s.eraTurn = s.turn;
   if (s.era >= RULES.goodsFromEra && s.goodsStart == null) s.goodsStart = s.turn;
   s.stats.coreTurn[lvl] = s.turn;
-  s.log.unshift(`第 ${s.turn} 回合：村庄中心升级为 ${CORE_LEVELS[lvl].name}${s.era > prevEra ? `，进入${ERAS[s.era].name}时代` : ''}${pushed.length ? `，挪开 ${pushed.length} 座建筑` : ''}`);
+  s.log.unshift(`第 ${s.turn} 回合：村庄中心升级为 ${CORE_LEVELS[lvl].name}${s.era > prevEra ? `，进入${ERAS[s.era].name}` : ''}${pushed.length ? `，挪开 ${pushed.length} 座建筑` : ''}`);
   for (const b of pushed.sort((a, b) => b.lvl - a.lvl)) land(s, { fam: b.fam, lvl: b.lvl });
   mergeAll(s);
   return true;
@@ -833,15 +833,22 @@ export function resourceLights(s: State, e = economy(s)): Record<string, Light> 
   for (const [k, r] of Object.entries(resourceRatios(s, e))) out[k] = r >= RULES.lightGreen ? 'g' : r >= 1 ? 'y' : 'r';
   return out;
 }
+/** 各项资源的供给、需求（原料另给本回合产出和库存）。没有需求的不列 */
+export interface SupplyDemand { sup: number; dem: number; prod?: number; stock?: number }
+export function resourceSupply(s: State, e = economy(s)): Record<string, SupplyDemand> {
+  const out: Record<string, SupplyDemand> = {};
+  const put = (k: string, sd: SupplyDemand) => { if (sd.dem > 1e-6) out[k] = sd; };
+  put('housing', { sup: e.housing, dem: s.pop });
+  put('food', { sup: e.foodProd, dem: e.foodNeed });
+  put('happy', { sup: e.happyProd + e.happyBuildings, dem: e.happyNeed });
+  put('goods', { sup: e.goodsProd, dem: e.goodsNeed });
+  for (const k of MATERIALS) put(k, { sup: e.matProd[k] + s.res[k] / 3, dem: e.matDemand[k], prod: e.matProd[k], stock: s.res[k] });
+  return out;
+}
 /** 各项资源的 供给 ÷ 需求（同上） */
 export function resourceRatios(s: State, e = economy(s)): Record<string, number> {
   const out: Record<string, number> = {};
-  const put = (k: string, sup: number, dem: number) => { if (dem > 1e-6) out[k] = sup / dem; };
-  put('housing', e.housing, s.pop);
-  put('food', e.foodProd, e.foodNeed);
-  put('happy', e.happyProd + e.happyBuildings, e.happyNeed);
-  put('goods', e.goodsProd, e.goodsNeed);
-  for (const k of MATERIALS) put(k, e.matProd[k] + s.res[k] / 3, e.matDemand[k]);
+  for (const [k, v] of Object.entries(resourceSupply(s, e))) out[k] = v.sup / v.dem;
   return out;
 }
 
@@ -856,7 +863,8 @@ function loseLifeIfRed(s: State) {
   s.lives--;
   const st = s.stats as unknown as { livesLost?: { round: number; reds: string[] }[] };
   (st.livesLost ??= []).push({ round: Math.floor((s.turn - 1) / RULES.turnsPerRound) + 1, reds });
-  s.log.unshift(`第 ${Math.floor((s.turn - 1) / RULES.turnsPerRound) + 1} 大回合：${reds.join('、')} 红灯，扣 1 条命，还剩 ${s.lives}`);
+  const nm = (k: string) => ({ housing: '住房', food: '粮食', happy: '幸福', goods: '生活用品' } as Record<string, string>)[k] ?? RES_INFO[k as ResKey]?.name ?? k;
+  s.log.unshift(`第 ${Math.floor((s.turn - 1) / RULES.turnsPerRound) + 1} 大回合：${reds.map(nm).join('、')} 红灯，扣 1 条命，还剩 ${s.lives}`);
   if (s.lives <= 0) { s.over = true; s.log.unshift('三条命用完，Game Over'); }
 }
 
