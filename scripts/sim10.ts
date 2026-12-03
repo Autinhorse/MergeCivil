@@ -548,6 +548,17 @@ function summary(rs: Result[], label: string) {
   console.log(`  局末最高建筑等级：平均 Lv${f1(avg(top))}，合到 Lv8+ 的局 ${top.filter((x) => x >= 8).length}/${rs.length}，Lv10+ 的局 ${top.filter((x) => x >= 10).length}/${rs.length}`);
   const fams = [...new Set(rs.flatMap((r) => Object.keys(r.maxLv)))];
   console.log(`  结束时各类建筑最高等级（平均 / 最高）：${fams.map((f) => { const xs = rs.map((r) => r.maxLv[f] ?? 0); return `${FAMILY[f].name} ${f1(avg(xs))}/${Math.max(...xs)}`; }).join('，')}`);
+  if (RULES.lives > 0) {
+    // 三条命：第几大回合丢的命，哪些资源红导致的
+    const ll = rs.map((r) => (r.stats as unknown as { livesLost?: { round: number; reds: string[] }[] }).livesLost ?? []);
+    const nth = [0, 1, 2].map((i) => { const xs = ll.filter((l) => l[i]).map((l) => l[i].round); return `第 ${i + 1} 条 ${xs.length}/${rs.length}${xs.length ? ` 平均第 ${f1(avg(xs))} 大回合（${Math.min(...xs)}–${Math.max(...xs)}）` : ''}`; });
+    const cnt: Record<string, number> = {};
+    let tot = 0;
+    for (const l of ll) for (const x of l) { tot++; for (const k of x.reds) cnt[k] = (cnt[k] ?? 0) + 1; }
+    const nm = (k: string) => ({ housing: '住房', food: '粮食', happy: '幸福', goods: '生活用品' } as Record<string, string>)[k] ?? RES_INFO[k as keyof typeof RES_INFO]?.name ?? k;
+    console.log(`  三条命：${nth.join('，')}`);
+    console.log(`  扣命时红的资源（共 ${tot} 次，一次可多项）：${Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${nm(k)} ${v}`).join('，')}`);
+  }
   const dead = rs.filter((r) => r.died);
   if (dead.length) {
     const causes: Record<string, number> = {};

@@ -45,6 +45,7 @@ export interface State {
   mult: number; // 上回合幸福度决定的全城产出倍率
   happy: number; // 上回合结算的幸福度
   danger: number; // 连续低于失败线的回合
+  lives?: number; // 剩几条命（RULES.lives > 0 时用）
   over: boolean;
   log: string[];
   stats: Stats;
@@ -804,6 +805,7 @@ export interface TurnReport { econ: Economy; growth: number; coreUp: boolean; ov
 /** 结束（大）回合：没选完的卡自动选第一张；连续结算 turnsPerRound 个小回合；然后一次发下一个大回合的行动力和卡 */
 export function endTurn(s: State): TurnReport {
   while (s.offer) chooseCard(s, 0);
+  if (RULES.lives > 0 && !s.over) loseLifeIfRed(s);
   let rep: TurnReport | null = null;
   for (let i = 0; i < RULES.turnsPerRound && !s.over; i++) rep = resolveSmallTurn(s);
   const keep = Math.min(s.ap, RULES.apCarryMax);
@@ -841,6 +843,21 @@ export function resourceRatios(s: State, e = economy(s)): Record<string, number>
   put('goods', e.goodsProd, e.goodsNeed);
   for (const k of MATERIALS) put(k, e.matProd[k] + s.res[k] / 3, e.matDemand[k]);
   return out;
+}
+
+/** 三条命（2026-12-03 Rex）：大回合结束时有红灯就扣 1 条命，扣完 Game Over。返回红了哪几项 */
+export function redResources(s: State, e = economy(s)): string[] {
+  return Object.entries(resourceLights(s, e)).filter(([, v]) => v === 'r').map(([k]) => k);
+}
+function loseLifeIfRed(s: State) {
+  s.lives ??= RULES.lives;
+  const reds = redResources(s);
+  if (!reds.length) return;
+  s.lives--;
+  const st = s.stats as unknown as { livesLost?: { round: number; reds: string[] }[] };
+  (st.livesLost ??= []).push({ round: Math.floor((s.turn - 1) / RULES.turnsPerRound) + 1, reds });
+  s.log.unshift(`第 ${Math.floor((s.turn - 1) / RULES.turnsPerRound) + 1} 大回合：${reds.join('、')} 红灯，扣 1 条命，还剩 ${s.lives}`);
+  if (s.lives <= 0) { s.over = true; s.log.unshift('三条命用完，Game Over'); }
 }
 
 /** 一个小回合的结算：生产、幸福、失败线、村庄中心升级、人口增长 */
@@ -884,9 +901,9 @@ function resolveSmallTurn(s: State): TurnReport {
     const cur = (rr[round] ??= {});
     for (const [k, v] of Object.entries(resourceRatios(s, e))) cur[k] = Math.min(cur[k] ?? Infinity, v);
   }
-  // 失败线
+  // 失败线（三条命开着时不用）
   if (e.happyRatio < RULES.failLine) { s.danger++; s.stats.dangerTurns++; } else s.danger = 0;
-  if (s.danger >= RULES.failTurns) {
+  if (RULES.lives <= 0 && s.danger >= RULES.failTurns) {
     s.over = true;
     s.log.unshift(`第 ${s.turn} 回合：幸福度连续 ${s.danger} 回合低于失败线，Game Over`);
   }
@@ -928,7 +945,7 @@ export function newGame(opts: NewGameOpts = {}): State {
     buildings: [], nextId: 1,
     coreLevel: 1, era: 1, eraTurn: 1,
     ap: 0, warehouse: [], offer: null, picksLeft: RULES.turnsPerRound, lastPlaced: null,
-    mult: 1, happy: 0, danger: 0, over: false, log: [],
+    mult: 1, happy: 0, danger: 0, lives: RULES.lives, over: false, log: [],
     stats: { apBase: 0, apRefund: 0, apSell: 0, apMove: 0, apPlot: 0, apWasted: 0, merges: 0, landingMerges: 0, combos: 0, arrived: 0, toWarehouse: 0, lost: 0, sold: 0, plotsBought: 0, gapTurns: {}, dangerTurns: 0, coreTurn: [], lvTurn: [] },
     rs: seed >>> 0,
   };
