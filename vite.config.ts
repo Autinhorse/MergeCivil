@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 let build = 'dev';
 try {
   build = execSync('git rev-parse --short HEAD').toString().trim();
-  if (execSync('git status --porcelain').toString().trim()) build += '+';
+  if (execSync("git status --porcelain -- . ':!play'").toString().trim()) build += '+'; // play/ 是打包产物，不算改动
 } catch { /* 不在 git 里就用 dev */ }
 
 export default defineConfig({
