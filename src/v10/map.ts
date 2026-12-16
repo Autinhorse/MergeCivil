@@ -94,7 +94,7 @@ export class View {
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     this.ox = 0; this.oy = 0;
     const [sx, sy] = this.toScreen(cx, cy);
-    this.ox = w / 2 - sx; this.oy = h / 2 - sy + 20 * this.zoom;
+    this.ox = w / 2 - sx; this.oy = h / 2 - sy + 15; // 上面多留一点给建筑画的高度
   }
   zoomAt(f: number, sx: number, sy: number) {
     const [gx, gy] = this.toGrid(sx, sy);

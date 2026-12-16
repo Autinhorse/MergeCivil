@@ -69,7 +69,7 @@ app.innerHTML = `
   <main>
     <div id="mapWrap">
       <canvas id="map"></canvas>
-      <div class="mapBtns"><button data-act="zoomIn" title="放大">＋</button><button data-act="zoomOut" title="缩小">－</button><button data-act="fit" title="看全图">⤢</button></div>
+      <div class="mapBtns"><button data-act="buyMode" id="buyBtn" class="buyBtn" title="买地：点了以后地图上显示能买的地块">买地</button><button data-act="zoomIn" title="放大">＋</button><button data-act="zoomOut" title="缩小">－</button><button data-act="fit" title="看全图">⤢</button></div>
       <div class="mapHelp">拖动建筑移动 · R 旋转 · 拖空白处平移 · 滚轮缩放 · Ctrl+Z 撤销</div>
     </div>
     <aside id="side"></aside>
@@ -82,13 +82,21 @@ const wrap = document.getElementById('mapWrap')!;
 const view = new View();
 let cw = 0, ch = 0;
 let fitted = false;
+let buyMode = false; // 点「买地」按钮才显示能买的地块
 
 function fitView() {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const mark = (i: number) => { const px = (i % s.wp) * s.plot, py = Math.floor(i / s.wp) * s.plot; x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px + s.plot); y1 = Math.max(y1, py + s.plot); };
   s.owned.forEach((o, i) => o && mark(i));
-  const m = 3; // 自家地块外面留一点，能看到旁边可买的地
-  view.fit(x0 - m, y0 - m, x1 + m, y1 + m, cw, ch);
+  if (buyMode) buyablePlots(s).forEach(mark); // 买地时把能买的地块也放进来
+  view.fit(x0, y0, x1, y1, cw, ch); // 平时只看自家地块，尽量放大
+}
+function setBuyMode(on: boolean) {
+  if (on === buyMode) return;
+  buyMode = on;
+  rec.event(s, 'buyMode', { on });
+  hoverPlot = null;
+  fitView(); render();
 }
 new ResizeObserver(() => {
   const r = wrap.getBoundingClientRect();
@@ -122,7 +130,7 @@ function paint() {
     const sb = sel != null ? byId(s, sel) : undefined;
     const grp = new Set(sb && !sb.core ? groupOf(s, sb).map((b) => b.id) : []);
     const full = ownedCount(s) >= plotQuota(s);
-    const buyable = buyablePlots(s).map((i) => ({ i, ok: !full && s.ap >= plotAp(s) && !s.over, label: full ? '村庄中心升级后可买' : `买地 ${plotAp(s)} 点` }));
+    const buyable = !buyMode ? [] : buyablePlots(s).map((i) => ({ i, ok: !full && s.ap >= plotAp(s) && !s.over, label: full ? '村庄中心升级后可买' : `买地 ${plotAp(s)} 点` }));
     const rows = new Map<number, Row>(s.buildings.map((b) => [b.id, rowOfB(b)]));
     drawMap(ctx, cw, ch, s, view, { sel, grp, why, run: e.run, rows, buyable, hoverPlot, ghost, dragging: ghost ? ghost.b.id : null });
   });
@@ -138,6 +146,9 @@ function render() {
   const reds = redResources(s, e);
   const next = CORE_LEVELS[s.coreLevel + 1];
   const lives = s.lives ?? 0;
+  const bb = document.getElementById('buyBtn')!;
+  bb.classList.toggle('on', buyMode);
+  bb.textContent = buyMode ? '买完了' : `买地 ${plotAp(s)} 点`;
   const hearts = RULES.lives > 0 ? '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, RULES.lives - lives)) : '';
   const why = coreUpgradeBlock(s);
   document.getElementById('hdr')!.innerHTML = `
@@ -277,7 +288,7 @@ function restart() {
   if (!rec.rec.endedAt && rec.rec.events.length > 1) { rec.event(s, 'abandon', {}); rec.finish(s); archive(); }
   s = newGame();
   rec = new Recorder(s, player);
-  undo = []; sel = null;
+  undo = []; sel = null; buyMode = false;
   say('新的一局');
   fitView();
   persist(); render();
@@ -306,6 +317,7 @@ document.addEventListener('click', (ev) => {
     case 'zoomIn': view.zoomAt(1.25, cw / 2, ch / 2); paint(); break;
     case 'zoomOut': view.zoomAt(0.8, cw / 2, ch / 2); paint(); break;
     case 'fit': fitView(); paint(); break;
+    case 'buyMode': setBuyMode(!buyMode); break;
   }
 });
 
@@ -375,7 +387,7 @@ canvas.addEventListener('pointermove', (ev) => {
     return;
   }
   const p = hitPlot(s, view, x, y);
-  const hp = p != null && buyablePlots(s).includes(p) ? p : null;
+  const hp = buyMode && p != null && buyablePlots(s).includes(p) ? p : null;
   canvas.style.cursor = hitBuilding(s, view, x, y) ? 'grab' : hp != null ? 'pointer' : 'default';
   if (hp !== hoverPlot) { hoverPlot = hp; paint(); }
 });
@@ -400,7 +412,11 @@ canvas.addEventListener('pointerup', (ev) => {
     return;
   }
   const pl = hitPlot(s, view, x, y);
-  if (pl != null && buyablePlots(s).includes(pl)) { act('buyPlot', { i: pl }, () => buyPlot(s, pl), { cost: plotAp(s) }); return; }
+  if (buyMode && pl != null && buyablePlots(s).includes(pl)) {
+    act('buyPlot', { i: pl }, () => buyPlot(s, pl), { cost: plotAp(s) });
+    if (!buyablePlots(s).length) setBuyMode(false); else { fitView(); paint(); }
+    return;
+  }
   if (sel != null) { sel = null; render(); }
 });
 canvas.addEventListener('pointercancel', () => { drag = null; pan = null; ghost = null; paint(); });
@@ -415,6 +431,7 @@ window.addEventListener('keydown', (ev) => {
   if ((ev.target as HTMLElement).tagName === 'INPUT') return;
   if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z')) { ev.preventDefault(); doUndo(); return; }
   if (ev.key === 'Escape' && drag) { drag = null; ghost = null; paint(); return; }
+  if (ev.key === 'Escape' && buyMode) { setBuyMode(false); return; }
   if (ev.key !== 'r' && ev.key !== 'R') return;
   if (drag?.moved) {
     drag.rot = !drag.rot;
