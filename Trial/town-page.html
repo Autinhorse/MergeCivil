@@ -34,22 +34,32 @@ nav{justify-content:start;margin-top:10px}aside{display:flex;flex-direction:colu
 #board .landmark i{font-size:clamp(30px,5vw,64px)}
 #survey{background:#215647;color:white}
 #metrics p{margin:5px 0}
+/*ISOCSS*/
 </style>
-<header><div><small>合并文明　/　河谷试炼　03</small><h1>河谷新城</h1></div><nav><a href="granary.html">河谷大粮仓</a><a href="index.html">前两关 ↗</a></nav></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs><filter id="groundLight" color-interpolation-filters="sRGB">
+  <feComponentTransfer><feFuncA type="table" tableValues="0 .045 .09 .135 .18 .225 .27 .315 .36 .42 1"/></feComponentTransfer>
+ </filter></defs>
+</svg>
+<header><div><small>合并文明　/　河谷试炼　03</small><h1>河谷新城</h1></div><nav><button id="view">方格视图</button><button id="labels">隐藏数值</button><button id="motion" hidden>暂停动画</button><a href="granary.html">河谷大粮仓</a><a href="index.html">前两关 ↗</a></nav></header>
 <main><section><div id="status" class="row"></div><div id="guide"><b>加成</b>　紧邻一圈，含四角，同类可叠加。　<b>合并</b>　同类同级 3 座共边，斜角不算。</div><div id="board"></div>
-<nav id="tools"><button hidden id="survey">仓址</button><button id="hint">找机会</button><button id="undo">撤销</button><button id="rotate">旋转</button><button id="restart">重试</button><button id="seed"></button><button hidden id="confirm">确认移动</button></nav>
+<nav id="tools"><button hidden id="survey">仓址</button><button id="hint">找机会</button><button id="undo">撤销</button><button id="rotate">旋转</button><button id="restart">重试</button><button id="seed"></button><button hidden id="confirm">放置地基</button></nav>
 <div id="tip" aria-live="polite"></div></section>
 <aside><article id="metrics"></article><button id="end">结束回合</button>
 <article><h2>街区加成 <small>一级效果 · 受益座数</small></h2><div id="rules"></div><p class="sub">底标为实际产出或住户评分，绿底表示已获加成。带 + 的设施只提升周边。橙点为本轮新增。</p></article>
 <article id="incoming"></article>
 <article><details><summary>合并与加成规则</summary>
-<p>先点建筑，再点空地作为左上角，预览后确认。再点原建筑取消选择。移动或旋转按占地格数收费，每轮重置为 4 点。村庄固定。</p>
+<p>点建筑，再点空地直接移动，目标格为起点，当前方向放不下会自动转向。右键或再点原建筑取消选择。移动或旋转按占地格数收费，每轮重置为 4 点。村庄固定。</p>
 <p>同类同级 3 座共边连通且有空间时自动合并。主动合并可返还行动。住宅每升一级住户数变为 3 倍。</p>
 <p>田地产粮，伐木场和采石场产建材。三级基础产量依次为 2、15、60。每户基础幸福 40，按住户数加权得出当前居住评分。上轮幸福和当前评分各占一半，开局幸福为 70。幸福向下取整，粮食、建材保留小数。</p>
 <p>设施只影响紧邻外圈，含四角。接触多格也只算一次。所有适用设施的加成直接相加。Lv1、2、3 水利和工坊分别增产 10%、30%、80%，集市和园林分别加 5、15、40 点。</p></details></article></aside></main>
 <script type="module">
 /*ENGINE*/
+/*ISOVIEW*/
+/*LIFE*/
 const $=id=>document.getElementById(id)
+const life=projectMode&&typeof window!=='undefined'?villageLife():null
+if(life)$('motion').onclick=()=>{life.toggle();paint()}
 const glyph={house:'🏠',core:'🏛️',water:'💧',park:'🌳',market:'⛺',shop:'⚒️',field:'🌾',lumber:'🪵',quarry:'⛰️'}
 const colors={house:'#f3c5a8',core:'#c5c2dc',water:'#9fdbe7',park:'#a9d9b3',market:'#ebb7c8',shop:'#f8cc81',field:'#d8e9a5',lumber:'#dfbf98',quarry:'#c1d1df'}
 const titles=['🌾 粮食','🧱 建材','❤ 本轮幸福']
@@ -73,10 +83,11 @@ function effectText(b){
  const n=strength(b.fam,b.lvl)
  return links[b.fam].map(k=>townNames[k]).join('、')+(['park','market'].includes(b.fam)?' 幸福 +'+n:' 增产 '+n+'%')
 }
-function plan(x,y){
+function plan(x,y,hintOnly=false){
  const copy=structuredClone(city)
- const r=move(copy,selected,x,y,turning)
+ const r=trialMove(copy,selected,x,y,turning)
  pending=r.err?null:{x,y,copy,r,report:townReport(copy)}
+ if(pending&&!hintOnly){applyMove();return}
  message=r.err||''
  paint()
 }
@@ -85,7 +96,7 @@ function choose(b,x,y){
  if(plot){
  const proposal=siteChoices(city).find(p=>p.x===x&&p.y===y)
  if(proposal){plot=proposal;message='';paint();return}
- message='选左上角，向右下留出 3×3，不能覆盖村庄。';paint();return
+ message='仓址需要 3×3，不能越界或覆盖村庄。';paint();return
  }
  if(b){
  if(b.id===selected&&turning){plan(x,y);return}
@@ -102,7 +113,12 @@ function paint(){
  $('status').innerHTML=`<b>第 ${s.turn} / 8 回合　·　行动 ${s.ap}</b><span>连续达标 ${s.streak} / 2</span>`
  if(projectMode)$('status').innerHTML=`<b>第 ${s.turn} / 8 回合　·　行动 ${s.ap}</b><span>大粮仓　${projectStages[s.stage]}</span>`
  const options=pick&&!pending?townOptions(s,selected,turning):[]
+ map.className=isoMode?(projectMode?'iso valley':'iso'):''
+ $('view').textContent=isoMode?'方格视图':'立体视图'
+ $('labels').hidden=!isoMode
+ $('labels').textContent=showLabels?'隐藏数值':'显示数值'
  map.replaceChildren()
+ landscape(map,s)
  for(let j=0;j<8;j++)for(let i=0;i<8;i++){
  const x=origin+i,y=origin+j,p={x,y,w:1,h:1}
  const b=s.buildings.find(c=>!rectDist(c,p))
@@ -133,8 +149,15 @@ function paint(){
  }
  const mark=plot||(!s.stage&&planned)
  if(mark&&!pick&&!rectDist(mark,b||p))t.className+=b?' blocker':' plot'
+ if(isoMode)drawLot(t,i,j,b,s,report)
  t.onclick=()=>choose(b,x,y)
  map.append(t)
+ }
+ if(isoMode&&pick)showMoveGrid(map)
+ if(life){
+  $('motion').hidden=!isoMode
+  $('motion').textContent=life.paused?'开启动画':'暂停动画'
+  life.update(map,s,pick,roadSegments)
  }
  const forecast=pending?.report||report
  const delta=forecast.values.map((v,i)=>Number((v-report.values[i]).toFixed(2)))
@@ -143,7 +166,7 @@ function paint(){
  else $('metrics').innerHTML='<h2>迎接定居者</h2><p>8 回合内，连续两轮让三项同时达标。</p><br>'+titles.map((name,i)=>{
  const n=forecast.values[i],goal=goalValues[i]
  return `<div class="row"><b>${name}</b><b>${pending?report.values[i]+' → ':''}${n} / ${goal} ${n>=goal?'✓':''}</b></div><div class="bar"><div class="${n>=goal?'full':''}" style="width:${Math.min(100,n/goal*100)}%"></div></div>`
- }).join('')+(s.result?'<div id="result">'+s.result+'</div>':pending?'预览中，确认后生效。':report.ready?'<b class="positive">本轮已达标，可以结算。</b>':'还差 '+titles.filter((_,i)=>report.values[i]<goalValues[i]).join('、'))
+ }).join('')+(s.result?'<div id="result">'+s.result+'</div>':pending?'点橙框目标直接移动，右键取消。':report.ready?'<b class="positive">本轮已达标，可以结算。</b>':'还差 '+titles.filter((_,i)=>report.values[i]<goalValues[i]).join('、'))
  $('metrics').innerHTML+='<p class="sub">'+(s.turn===1?'初始幸福 ':'上轮幸福 ')+forecast.previous+' 与当前居住评分 '+Number(forecast.comfort.toFixed(2))+' 各占一半。只在回合结束时结算。</p>'
  $('rules').innerHTML=Object.keys(links).map(k=>{
  const n=Object.values(forecast.effects).filter(e=>e[k]).length
@@ -165,14 +188,14 @@ function paint(){
  const moved=byId(pending.copy,pick.id)
  tip+='<br>'+(links[pick.fam]?'移动后覆盖 '+pending.copy.buildings.filter(b=>supplies(moved,b)).length+' 座':breakdown(pending.copy,moved))
  }
- if(plot)tip='选仓址 · 点左上角，向右下占 3×3。'+(plot.cost?'红框建筑需搬走，直接搬迁需 '+plot.cost+' 点行动。点「去搬迁」返回地图。':'空地已备好，确认后地基固定，可撤销。')
+ if(plot)tip=(isoMode?'选仓址 · 点最上格，向左下和右下展开 3×3。':'选仓址 · 点左上角，向右下占 3×3。')+(plot.cost?'红框建筑需搬走，直接搬迁需 '+plot.cost+' 点行动。点「去搬迁」返回地图。':'空地已备好，确认后地基固定，可撤销。')
+ if(pick&&!message)tip+='<br>点空地移动，放不下时自动转向。右键取消。'
  $('tip').innerHTML=message||tip
  $('survey').hidden=!projectMode||!!s.stage||!!s.result
  $('survey').textContent=plot?'去搬迁':'选仓址'
- $('confirm').textContent=plot?'放置地基':'确认移动'
  $('hint').disabled=!!s.result||!s.ap
  $('hint').textContent=s.ap?'找机会':'行动用完'
- $('confirm').hidden=plot?!!plot.cost:!pending
+ $('confirm').hidden=!plot||!!plot.cost
  $('undo').disabled=!stack.length&&!selected&&!plot
  $('undo').textContent=selected||plot?'取消':'撤销'
  $('rotate').disabled=!pick||pick.w===pick.h
@@ -188,7 +211,7 @@ $('hint').onclick=()=>{
  if(!projectMode&&townReport(city).ready){message='三项都已达标，可以直接结束回合。';paint();return}
  const opt=townOptions(city).find(v=>v.score>0)
  if(!opt){message='没找到明显有利的一步。可以提前摆好同类建筑，或结束本轮。';paint();return}
- selected=opt.id;turning=opt.rot;plan(opt.x,opt.y)
+ selected=opt.id;turning=opt.rot;plan(opt.x,opt.y,true)
  if(opt.pair)$('tip').innerHTML+=' · 先凑一对，为三合一做准备'
 }
 $('survey').onclick=()=>{
@@ -207,13 +230,21 @@ $('confirm').onclick=()=>{
  if(reserveSite(copy,plot.x,plot.y)){stack.push(city);city=copy;clear();message='地基已放置，本轮开始施工。';paint()}
  return
  }
- if(!pending)return
+}
+function applyMove(){
  const before=townReport(city)
  const gains=pending.report.values.map((n,i)=>Number((n-before.values[i]).toFixed(2))).map((v,i)=>v?titles[i]+' '+(v>0?'+':'')+v:'').filter(Boolean)
  const action=pending.r.merges.map(r=>townNames[r.fam]+' Lv'+r.to).join('、')||'移动完成'
+ const auto=pending.r.autoRotated
  stack.push(city);city=pending.copy;clear()
- message=action+'　'+(gains.join('　')||'本轮指标未变')
+ message=(auto?'已自动转向 · ':'')+action+'　'+(gains.join('　')||'本轮指标未变')
  paint()}
+$('board').oncontextmenu=e=>{
+ if(!selected&&!plot)return
+ e.preventDefault()
+ clear()
+ paint()
+}
 $('undo').onclick=()=>{if(!selected&&!plot&&stack.length)city=stack.pop();clear();paint()}
 $('rotate').onclick=()=>{turning=!turning;pending=null;message='';paint()}
 $('restart').onclick=()=>begin(city.seed)
@@ -241,5 +272,7 @@ function showProject(s,report){
  `<div class="row"><b>🌾 ${food}</b><b>🧱 ${materials}</b><b>❤ ${happy}</b></div>`+
  (s.result?'<div id="result">'+s.result+'</div>':'<p>'+(pending?'移动预览 · ':'')+note+'</p>')
 }
+$('view').onclick=()=>{isoMode=!isoMode;paint()}
+$('labels').onclick=()=>{showLabels=!showLabels;paint()}
 begin(1)
 </script></html>

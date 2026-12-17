@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>河谷大粮仓 · 城镇全景</title>
+<style>
+/*ART*/
+*{box-sizing:border-box}
+body:has(.iso){margin:0;max-width:none;display:grid;place-items:center;min-height:100vh;background:radial-gradient(ellipse,#e7dfc3,#faf6e9)}
+#board{width:min(100vw,121.32vh);filter:drop-shadow(0 10px 10px #70532925)}
+#board button{padding:0}
+#board.iso .land polygon{pointer-events:none}
+#board.iso .granary .land polygon{pointer-events:all;cursor:pointer}
+#board.iso .granary:hover .edge polygon{stroke:#fff9cf}
+</style>
+<div id="board" class="iso"></div>
+<script type="module">
+/*VIEW*/
+showLabels=false
+const origin=0,board=document.getElementById('board')
+const lots=[
+ ['water',0,0,2,2],['field',2,0,2,2],['lumber',4,0,2,2],['quarry',6,0,2,2],
+ ['field',0,2,2,2],['water',2,2],['field',2,3],['park',3,2],['core',3,3],
+ ['shop',4,2,2,2],['quarry',6,2,2,1],['lumber',7,3],
+ ['granary',0,4,3,3],['market',3,4,1,2],['park',4,4,2,2],['house',6,4,2,2],
+ ['market',3,6,2,1],['house',5,6],['house',6,6,2,2],
+ ['field',0,7,2,1],['water',2,7],['park',3,7],['house',4,7,2,1]
+]
+const scene={stage:3,buildings:lots.map(([fam,x,y,w=1,h=1])=>({fam,x,y,w,h,lvl:w+h-1}))}
+const used=new Set()
+landscape(board,scene)
+for(const b of scene.buildings){
+ for(let i=b.x;i<b.x+b.w;i++)for(let j=b.y;j<b.y+b.h;j++){
+ const k=i+8*j
+ if(i>=8||j>=8||used.has(k))throw Error('invalid lot '+k)
+ used.add(k)
+ }
+ const t=document.createElement('button')
+ t.className=b.fam
+ t.tabIndex=-1
+ const draw=()=>drawLot(t,b.x,b.y,b,scene)
+ if(b.fam==='granary'){
+ t.title='点击切换地基、施工与完工'
+ t.tabIndex=0
+ t.onclick=()=>{scene.stage=scene.stage%3+1;draw()}
+ }
+ draw()
+ board.append(t)
+}
+</script></html>

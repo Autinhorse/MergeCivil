@@ -76,11 +76,11 @@ function townOptions(s,only=null,rotateOnly=false){
  if(b.core||moveCost(b)>s.ap||(only&&b.id!==only))continue
  const rotations=only?[rotateOnly]:b.w===b.h?[false]:[false,true]
  for(const rot of rotations){
- const w=rot?b.h:b.w,h=rot?b.w:b.h
+ const w=Math.min(b.w,b.h),h=w
  for(let y=origin;y<=origin+8-h;y++)for(let x=origin;x<=origin+8-w;x++){
  if(grid[y*s.size+x]&&!(rot&&x===b.x&&y===b.y))continue
- const copy=previewClone(s),r=move(copy,b.id,x,y,rot)
- if(r.err)continue
+ const copy=previewClone(s),r=trialMove(copy,b.id,x,y,rot)
+ if(r.err||(!only&&r.autoRotated))continue
  const next=townReport(copy)
  const diff=next.values.map((n,i)=>n-before.values[i])
  const progress=next.values.reduce((v,n,i)=>v+(Math.min(n,goalValues[i])-Math.min(before.values[i],goalValues[i]))/goalValues[i],0)
@@ -90,7 +90,7 @@ function townOptions(s,only=null,rotateOnly=false){
  const pair=!gain&&!merge&&same.length>=2&&same.some(c=>touching(c,byId(copy,b.id)))&&!same.some(c=>touching(c,b))
  if(merge||gain||pair){
  const score=(progress+(merge?.045:pair?.003:0)+diff.reduce((v,n)=>v+n,0)*.0001)/moveCost(b)
- options.push({id:b.id,x,y,rot,merge,gain,pair,score})
+ options.push({id:b.id,x,y,rot:r.rot,merge,gain,pair,score})
  }
  }
  }

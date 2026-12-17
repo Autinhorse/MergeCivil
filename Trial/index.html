@@ -1394,10 +1394,30 @@ function advance(s){
  if(!s.result){s.turn++;s.ap=3;deliver(s)}
 }
 
+// Player-directed placement keeps the clicked anchor, trying the other
+// orientation only if the preferred footprint is blocked.
+function trialMove(s,id,x,y,rotateFirst=false){
+ const b=byId(s,id)
+ let rot=rotateFirst
+ if(b&&!b.core&&b.w!==b.h&&(b.x!==x||b.y!==y)){
+ const ignore=new Set([id]),grid=occupancy(s)
+ const canPlace=r=>fits(s,x,y,r?b.h:b.w,r?b.w:b.h,ignore,grid)
+ if(!canPlace(rot)&&canPlace(!rot))rot=!rot
+ }
+ const result=move(s,id,x,y,rot)
+ return {...result,rot,autoRotated:!result.err&&rot!==rotateFirst}
+}
+
 const el=id=>document.getElementById(id)
 const labels={field:'田',water:'水',lumber:'木',quarry:'石',core:'村',granary:'仓'}
 let state,sel,historyList=[],rotating=false
 function reset(w,seed=1){state=start(w,seed);historyList=[];clearPick();render()}
+el('map').oncontextmenu=e=>{
+ if(!sel)return
+ e.preventDefault()
+ clearPick()
+ render()
+}
 function clearPick(){sel=null;rotating=false}
 function save(){historyList.push(structuredClone(state))}
 function clickCell(x,y,b){
@@ -1410,9 +1430,9 @@ function clickCell(x,y,b){
  if(sel){
  if(b&&!rotating){clearPick();render();return}
  save()
- const r=move(s,sel,x,y,rotating)
+ const r=trialMove(s,sel,x,y,rotating)
  if(r.err){historyList.pop();render(r.err);return}
- clearPick();render(r.merges.length?'合成成功 · '+r.merges.map(v=>labels[v.fam]+' Lv'+v.to).join(' → '):'已移动');return
+ clearPick();render(r.merges.length?'合成成功 · '+r.merges.map(v=>labels[v.fam]+' Lv'+v.to).join(' → ') :r.autoRotated?'已自动转向并移动':'已移动');return
  }
  if(sites(s).some(p=>p.x===x&&p.y===y)){save();build(s,x,y);render('地基已就位，木石备齐后自动建造');return}
  render('先点要搬的建筑，再点目标位置')
@@ -1444,7 +1464,7 @@ function render(note=''){
  el('again').onclick=()=>reset(w,s.seed)
  el('change').onclick=()=>reset(w,s.seed+1)
  el('rot').onclick=()=>{rotating=!rotating;render()}
- el('note').textContent=note||(pick?nameOf(pick.fam,pick.lvl)+' · '+moveCost(pick)+' 行动 · '+(rotating?'点原建筑或空地旋转':'点空地移动，再点自身取消'):'点建筑，再点目标左上格。三座同类同级共边相连即可合并。')
+ el('note').textContent=note||(pick?nameOf(pick.fam,pick.lvl)+' · '+moveCost(pick)+' 行动 · '+(rotating?'点原建筑或空地旋转':'点空地移动，右键或再点自身取消'):'点建筑，再点目标左上格。三座同类同级共边相连即可合并。')
  el('help').innerHTML='<small>每轮 3 点行动，移动按占地收费，主动合并可返还行动。数字表示等级，最高 3 级。'+(w?'木为伐木场，石为采石场。':'每轮需粮增加 8。')+'村庄固定。</small>'
  el('next').textContent=s.result?(w?'重新挑战':'挑战大粮仓'):'结束回合'
  el('next').onclick=()=>{if(s.result){reset(true,s.seed);return}save();clearPick();advance(s);render(a.food<a.need?'上轮缺粮，失去一颗心':'')}

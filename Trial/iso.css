@@ -1,0 +1,49 @@
+body:has(.iso){max-width:1310px}
+#board.iso{display:block;position:relative;isolation:isolate;aspect-ratio:16.5/13.6;container-type:inline-size;background:transparent center/100% 100% no-repeat;border:0;overflow:visible}
+#board.iso button{position:absolute;display:block;pointer-events:none;overflow:visible;border:0;background:transparent!important;outline:none;box-shadow:none;border-radius:0;transform:none;font-size:clamp(9px,1.4cqw,14px)}
+#board.iso button:after{display:none}
+.iso .land{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.iso .land polygon{pointer-events:all;cursor:pointer;stroke:none;fill:transparent}
+.iso .sprite{position:absolute;left:50%;transform:translateX(-50%);height:auto;filter:none}
+.iso .flag{position:absolute;left:50%;top:74%;white-space:nowrap;transform:translate(-50%,-50%);background:#fffae8ed;border:1px solid #94826288;padding:1px 3px;color:#354338;font-size:clamp(8px,1.36cqw,13px);border-radius:6px;line-height:1.22;box-shadow:0 1px 2px #55442555}
+.iso .flag.boost{background:#14543ef2;color:#fff}
+.iso .flag b{margin-right:3px;color:inherit;border-right:1px solid #aaa;padding-right:3px}
+.iso .new .flag{border:2px solid #fa8619}
+.iso .hintmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#245838;font-size:1.8cqw}
+.iso .combo .hintmark{background:#834790;border-radius:6px;padding:2px 5px;color:white}
+.iso .edge{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.iso .edge polygon{stroke-linejoin:round;fill:none;stroke-width:4}
+.iso .zone .edge polygon{stroke:#087561;stroke-dasharray:6 4;fill:#52dfad44}
+.iso .mate .edge polygon{stroke:#8552b0}
+.iso .plot .edge polygon{stroke:#167768;fill:#22b49044}
+.iso .blocker .edge polygon{stroke:#b53016;fill:#ee522f33}
+.iso .hit .edge polygon{stroke:#008554}
+.iso .chosen .edge polygon,.iso .target .edge polygon{stroke:#ff8a00;fill:#ffbb3022}
+.iso button:hover .edge polygon,.iso button:focus-visible .edge polygon{stroke:#fff;filter:drop-shadow(0 0 2px #644)}
+.iso .dim{opacity:.60}
+@media(max-width:650px){.iso .flag{padding:0 1px;letter-spacing:-.4px}.iso .flag b{margin-right:1px;padding-right:1px}.iso .hintmark{font-size:11px}}
+
+#board.iso button:hover{filter:none}
+#board.iso .dim{opacity:1}
+.iso .dim>*{opacity:.52}
+.iso .sprite{z-index:var(--depth)}
+.iso .edge{z-index:55}
+.iso .moveGrid{position:absolute;inset:0;pointer-events:none;z-index:50}
+.iso .moveGrid svg{display:block;width:100%;height:100%}
+.iso .flag,.iso .hintmark{z-index:60}
+#board.iso .new .flag:before{content:'●';color:#dc681d;margin-right:2px}
+.iso .flag{top:70%}
+.iso .land polygon:hover{fill:#e3ef9f55}
+.iso .terrain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.iso .life{z-index:46}
+.iso .walker{position:absolute;top:0;left:0;height:auto;pointer-events:none}
+.valley .plot .edge polygon,.valley .blocker .edge polygon{stroke-width:2.2}
+.valley .plot .edge polygon{fill:#30b79727}
+.valley .flag{top:80%;font-size:clamp(8px,1.26cqw,12px);padding:1px 2px;border-radius:8px}
+.valley .landmark .flag{top:84%;padding:2px 6px}
+.valley .new .flag{border-width:1px}
+.valley .sprite.meadow{width:90%;opacity:.85;pointer-events:none;z-index:1}
+.valley .sprite{filter:url(#groundLight)}
+.valley :is(.plot,.zone,.target,.combo) .meadow,.valley button:has(.hintmark) .meadow{opacity:.26}
+.valley .flag b{padding-right:2px;margin-right:2px}
+@media(max-width:520px){.valley .flag{padding:0 1px}.valley .flag b{margin-right:1px;padding-right:1px}}

@@ -8,12 +8,23 @@ class Node {
 }
 const nodes={},get=id=>nodes[id]??=new Node()
 const js=readFileSync(new URL('town.html',import.meta.url),'utf8').split('<script type="module">')[1].split('</script>')[0]
-const api=Function('document',js+'\nreturn ()=>({city,pending})')({getElementById:get,createElement:()=>new Node()})
+const api=Function('document',js+'\nreturn ()=>({city,pending,selected,turning})')({getElementById:get,createElement:()=>new Node()})
 function cell(x,y){return get('board').children.find(t=>t.style.gridArea.startsWith((y-23)+' / '+(x-23)+' /'))}
 get('hint').onclick()
 assert(api().pending)
+assert(get('confirm').hidden)
+const initial=structuredClone(api().city)
+let prevented=false
+get('board').oncontextmenu({preventDefault(){prevented=true}})
+assert(prevented&&!api().pending&&!api().selected)
+assert.deepEqual(api().city,initial)
+get('hint').onclick()
+const hint=api().pending
+cell(hint.x,hint.y).onclick()
+assert.deepEqual(api().city,hint.copy)
 get('undo').onclick()
-assert(!api().pending)
+assert.deepEqual(api().city,initial)
+let rotated=false
 const steps=[
   [ 51, 24, 29 ],  [ 47, 28, 30 ], [ 54, 28, 28 ],
   [ 75, 24, 25 ],  [ 46, 25, 30 ], null,
@@ -40,11 +51,28 @@ for(const step of steps){
  const before=structuredClone(s)
  cell(b.x,b.y).onclick()
  cell(x,y).onclick()
+ assert(!townApi.move(before,id,x,y).err)
  assert.deepEqual(api().city,before)
- const forecast=api().pending.report
- get('confirm').onclick()
- assert.deepEqual(townApi.townReport(api().city),forecast)
+ assert(!api().selected&&!api().pending&&get('confirm').hidden)
+ const target=before.buildings.find(c=>c.w!==c.h&&townApi.moveCost(c)<=before.ap)
+ if(!rotated&&target){
+ const copy=structuredClone(before)
+ if(!townApi.move(copy,target.id,target.x,target.y,true).err){
+ cell(target.x,target.y).onclick()
+ get('rotate').onclick()
+ get('board').oncontextmenu({preventDefault(){}})
+ assert(!api().turning&&!api().selected)
+ assert.deepEqual(api().city,before)
+ cell(target.x,target.y).onclick()
+ get('rotate').onclick()
+ cell(target.x,target.y).onclick()
+ assert.deepEqual(api().city,copy)
+ get('undo').onclick()
+ rotated=true
+ }
+ }
 }
+assert(rotated)
 assert.equal(api().city.streak,2)
 console.log(api().city.result,api().city.records)
 get('undo').onclick()

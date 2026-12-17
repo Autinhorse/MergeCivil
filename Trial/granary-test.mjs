@@ -13,11 +13,30 @@ const api=Function('document',js+'\nreturn ()=>({city,pending})')({getElementByI
 function cell(x,y){return get('board').children.find(t=>t.style.gridArea.startsWith((y-23)+' / '+(x-23)+' /'))}
 
 const sim=run(1,2,true)
+function meadow(){
+ const visible=[]
+ for(const tile of get('board').children){
+ const motif=tile.innerHTML.match(/meadow_[1-6]_1x1/)?.[0]
+ if(!motif)continue
+ assert(tile.className.includes('vacant'))
+ visible.push([tile.style.gridArea,motif])
+ }
+ return visible
+}
+assert(meadow().length>0)
 assert(sim.win)
 assert(get('end').disabled)
 get('survey').onclick()
 assert(!get('end').disabled)
+const grids=()=>get('board').children.filter(t=>t.className==='moveGrid').length
+assert.equal(grids(),0)
+const first=api().city.buildings.find(b=>!b.core)
+cell(first.x,first.y).onclick()
+assert.equal(grids(),1)
+get('board').oncontextmenu({preventDefault(){}})
+assert.equal(grids(),0)
 for(const step of sim.path){
+ meadow()
  if(!step){
  const predicted=townApi.projectForecast(api().city)
  get('end').onclick()
@@ -29,10 +48,13 @@ for(const step of sim.path){
  get('survey').onclick()
  cell(x,y).onclick()
  assert(!get('confirm').hidden)
+ const before=meadow()
  get('confirm').onclick()
  assert.equal(api().city.stage,1)
+ assert(meadow().length<before.length)
  get('undo').onclick()
  assert.equal(api().city.stage,0)
+ assert.deepEqual(meadow(),before)
  get('survey').onclick()
  cell(x,y).onclick()
  get('confirm').onclick()
@@ -40,9 +62,10 @@ for(const step of sim.path){
  }
  const b=api().city.buildings.find(c=>c.id===id)
  cell(b.x,b.y).onclick()
+ assert.equal(grids(),1)
  cell(x,y).onclick()
- assert(api().pending)
- get('confirm').onclick()
+ assert.equal(grids(),0)
+ assert(!api().pending&&get('confirm').hidden)
 }
 assert.equal(api().city.stage,4)
 assert.deepEqual(api().city.records,sim.log)

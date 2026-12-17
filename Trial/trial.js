@@ -70,3 +70,17 @@ function advance(s){
  }else if(s.turn===s.limit)s.result='雨季到来，村落幸存！'
  if(!s.result){s.turn++;s.ap=3;deliver(s)}
 }
+
+// Player-directed placement keeps the clicked anchor, trying the other
+// orientation only if the preferred footprint is blocked.
+function trialMove(s,id,x,y,rotateFirst=false){
+ const b=byId(s,id)
+ let rot=rotateFirst
+ if(b&&!b.core&&b.w!==b.h&&(b.x!==x||b.y!==y)){
+ const ignore=new Set([id]),grid=occupancy(s)
+ const canPlace=r=>fits(s,x,y,r?b.h:b.w,r?b.w:b.h,ignore,grid)
+ if(!canPlace(rot)&&canPlace(!rot))rot=!rot
+ }
+ const result=move(s,id,x,y,rot)
+ return {...result,rot,autoRotated:!result.err&&rot!==rotateFirst}
+}
