@@ -1,0 +1,1768 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>河谷大粮仓 · 合并文明</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1060px;background:#f4f1e6;color:#223f37;font:15px/1.5 "Microsoft YaHei",sans-serif;padding:18px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{margin-bottom:16px}h1,h2,p{margin:0}h1{font: bold 28px serif}h2{font-size:17px}small,.sub{color:#607266;font-size:13px}a{color:#286352}button{color:inherit;font:inherit;cursor:pointer;border:0;border-radius:8px;background:#e1e4d6;padding:7px 12px;font-weight:bold}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){filter:brightness(.96)}button:focus-visible{outline:3px solid #f88332}
+main{display:grid;grid-template-columns:minmax(0,1fr) 335px;gap:20px}
+#board{display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);aspect-ratio:1;background:#a6ab90;border:6px solid #7e9276;gap:3px;border-radius:14px;overflow:hidden}
+#board button{min-width:0;position:relative;padding:0;border-radius:6px;line-height:1.2;display:grid;place-content:center;justify-items:center;font-size:clamp(11px,1.2vw,15px);background:var(--bg,#e8e6d1)}
+#board .vacant{background:linear-gradient(145deg,#e6e5cf,#dedfc4)}
+#board .zone{background:#b7ddca}#board .dim{opacity:.53}#board .hit{box-shadow:inset 0 0 0 3px #168355}
+#board .chosen{box-shadow:inset 0 0 0 4px #e48222;background:#fff0c1}
+#board .target{box-shadow:inset 0 0 0 3px #db7717;background:#ffedb3}
+i{font:normal clamp(18px,2.35vw,30px)/1.15 "Segoe UI Emoji",sans-serif}
+sup,em{position:absolute;font:bold 11px/1.35 sans-serif;right:3px;top:3px;border-radius:4px;padding:0 3px;background:#ffffffa8}em{background:#17664e;color:white;right:auto;left:2px;top:2px}#board .new:after{content:'';position:absolute;bottom:4px;right:4px;width:7px;height:7px;background:#f88332;border-radius:50%}
+nav{justify-content:start;margin-top:10px}aside{display:flex;flex-direction:column;gap:10px}article,#tip{background:#fffef7;border:1px solid #d8dbca;border-radius:13px;padding:14px}#tip{margin-top:10px;min-height:66px}#tip b{margin-right:10px}.bar{height:7px;border-radius:4px;background:#e8e6d9;margin:4px 0 10px;overflow:hidden}.bar div{height:100%;background:#d89d46}.bar .full{background:#238065}.positive{color:#09724b}.negative{color:#af4829}#end,#confirm{background:#1b5a48;color:white}#end{padding:13px;font-size:17px}#confirm{margin-left:auto}.rule{display:flex;justify-content:space-between;margin:6px 0}.rule strong{color:#157054}details{font-size:14px}summary{cursor:pointer;font-weight:bold}#result{background:#ffe1a1;padding:8px;border-radius:6px}#status{margin-bottom:7px}#hint{min-height:22px}#tools button{font-size:14px}
+@media(max-width:790px){main{grid-template-columns:1fr;gap:10px}body{padding:9px}header{margin-bottom:10px}#board button{font-size:clamp(9px,2.5vw,14px)}i{font-size:clamp(16px,5vw,29px)}sup,em{font-size:9px;top:1px;padding:0 1px}#board{gap:2px;border-width:3px}#tools button{padding:6px}#board .new:after{width:5px;height:5px;bottom:1px;right:1px}#tip,article{padding:9px}h1{font-size:23px}}
+
+#board .zone{outline:2px dashed #197157;outline-offset:-3px}
+#board .tile{align-content:center;gap:1px}
+#board .hit{outline:3px solid #14704c;outline-offset:-3px}
+#board .mate{outline:2px dashed #83519b;outline-offset:-3px;opacity:1}
+#board .new:after{bottom:auto;top:4px;left:4px;width:8px;height:8px}
+#board i{font-size:clamp(18px,1.9vw,24px)}
+.out{font:600 clamp(10px,1.05vw,13px)/1.3 sans-serif;border-radius:5px;background:#ffffffb8;padding:0 4px}
+.boost{background:#195e46;color:white}
+#board .vacant{font-weight:800;color:#17634a}
+#board .combo{color:#713686;background:#ebdff0}
+#hint{background:#f4d387}#guide{margin:0 0 6px;font-size:14px}
+#tip{margin-top:6px}#tools{gap:5px}#tools button{padding:7px 9px}
+@media(max-width:790px){#board .out{font-size:clamp(8px,2.25vw,12px);padding:0 1px}#board i{font-size:clamp(12px,3.5vw,20px)}#board .tile{gap:0}#board .new:after{width:5px;height:5px}#guide{font-size:12px}#tools button{font-size:12px;padding:5px}}
+@media(min-width:791px) and (max-width:935px){main{grid-template-columns:minmax(0,1fr) 290px;gap:10px}#board .tile{gap:0}#board i{font-size:16px}}
+#board .plot{outline:3px dashed #226b63;outline-offset:-3px}
+#board .blocker{outline:3px solid #ad4624;outline-offset:-3px}
+#board .landmark{background:#f9df9a;box-shadow:inset 0 0 0 5px #b48239;font-size:clamp(13px,2vw,24px)}
+#board .landmark i{font-size:clamp(30px,5vw,64px)}
+#survey{background:#215647;color:white}
+#metrics p{margin:5px 0}
+</style>
+<header><div><small>合并文明　/　河谷试炼　04</small><h1>河谷大粮仓</h1></div><nav><a href="town.html">河谷新城</a><a href="index.html">前两关 ↗</a></nav></header>
+<main><section><div id="status" class="row"></div><div id="guide"><b>加成</b>　紧邻一圈，含四角，同类可叠加。　<b>合并</b>　同类同级 3 座共边，斜角不算。</div><div id="board"></div>
+<nav id="tools"><button hidden id="survey">仓址</button><button id="hint">找机会</button><button id="undo">撤销</button><button id="rotate">旋转</button><button id="restart">重试</button><button id="seed"></button><button hidden id="confirm">确认移动</button></nav>
+<div id="tip" aria-live="polite"></div></section>
+<aside><article id="metrics"></article><button id="end">结束回合</button>
+<article><h2>街区加成 <small>一级效果 · 受益座数</small></h2><div id="rules"></div><p class="sub">底标为实际产出或住户评分，绿底表示已获加成。带 + 的设施只提升周边。橙点为本轮新增。</p></article>
+<article id="incoming"></article>
+<article><details><summary>合并与加成规则</summary>
+<p>先点建筑，再点空地作为左上角，预览后确认。再点原建筑取消选择。移动或旋转按占地格数收费，每轮重置为 4 点。村庄固定。</p>
+<p>同类同级 3 座共边连通且有空间时自动合并。主动合并可返还行动。住宅每升一级住户数变为 3 倍。</p>
+<p>田地产粮，伐木场和采石场产建材。三级基础产量依次为 2、15、60。每户基础幸福 40，按住户数加权得出当前居住评分。上轮幸福和当前评分各占一半，开局幸福为 70。幸福向下取整，粮食、建材保留小数。</p>
+<p>设施只影响紧邻外圈，含四角。接触多格也只算一次。所有适用设施的加成直接相加。Lv1、2、3 水利和工坊分别增产 10%、30%、80%，集市和园林分别加 5、15、40 点。</p></details></article></aside></main>
+<script type="module">
+// v10 数值表（全部是占位值，调平衡只改这个文件）。
+// 规则来源：《合并文明 · 核心循环设计 v10》+ 2026-11-27 讨论补充：
+//  - 回合制；人口每回合自然增长，不管玩家做什么
+//  - 资源：人口、粮食、住房、原料（分开记）、幸福；对局内没有金币、没有工人
+//  - 村庄中心不合并，"安居人口"达到门槛自动升级；其他建筑等级不超过它
+//  - 新建筑给得充足，落地不花行动力；行动力只用于移动、旋转、买地
+//  - 放不下的进仓库，每回合自动落地；仓库里可以卖出换行动力
+//  - 输赢只看幸福度（生命值）
+
+
+/** 原料 = 可储存、建筑之间互相吃的资源。粮食和生活用品按人头消耗、不储存 */
+const MATERIALS           = ['wood', 'stone', 'copper', 'iron', 'coal', 'power'];
+const RES_KEYS           = ['food', 'goods', ...MATERIALS];
+
+const RES_INFO                                                 = {
+  food: { name: '粮食', icon: '🌾' },
+  goods: { name: '生活用品', icon: '🧺' },
+  wood: { name: '木', icon: '🪵' },
+  stone: { name: '石', icon: '🪨' },
+  copper: { name: '铜', icon: '🟤' },
+  iron: { name: '铁', icon: '⚙️' },
+  coal: { name: '煤', icon: '⚫' },
+  power: { name: '电', icon: '⚡' },
+};
+
+/** 第 n 级建筑占地（下标 0 = Lv1）。Lv10–12 按《建筑定义.xlsx》“年代”sheet 的建议值 */
+const FOOTPRINTS                     = [
+  [1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [4, 5], [5, 5], [5, 6], [6, 6], [6, 7],
+];
+const MAX_LEVEL = FOOTPRINTS.length;
+
+/**
+ * 收支行（按“折合 Lv1”写，实际等级再按合并规则放大）。正数 = 产出，负数 = 消耗。
+ * housing = 住房容量；happy = 幸福；goods = 生活用品。
+ */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                            
+                                            
+                         
+                                                               
+
+                                                                  
+
+                                       
+                                        
+
+
+// 《建筑定义.xlsx》「建筑链 (修改)」16 条链（村庄中心单独规则）。各级名字照表；吃什么原料表里还没写，先用占位
+const N = (...xs          ) => xs;
+const FAMILIES           = [
+  { id: 'field', name: '田地', icon: '🌾', era: 1, start: 1, row: { food: 4 }, names: N('浆果树丛', '小块田地', '田地', '灌溉农田', '庄园农场', '梯田庄园', '领主庄园', '轮作农场', '机械化农场', '现代农业基地', '智能温室', '垂直生态农场') },
+  { id: 'lumber', weight: 2, name: '伐木场', icon: '🪓', era: 1, start: 1, row: { wood: 3 }, stages: [{ from: 8, row: { coal: 3 } }], names: N('收集木材', '伐木场', '木材工坊', '锯木坊', '木工作坊', '皇家林场', '水力锯木厂', '煤矿', '竖井煤矿', '大煤矿', '机械化煤矿', '煤炭气化厂') },
+  { id: 'house', weight: 1.5, name: '住房', icon: '🏠', era: 1, start: 1, row: { housing: 3 }, names: N('窝棚', '小住房', '住房', '土坯房', '石屋', '联排屋', '木筋楼', '市民宅邸', '工人公寓', '高层住宅', '智能社区', '生态穹顶城') },
+  { id: 'quarry', weight: 2.5, name: '采石场', icon: '⛏️', era: 1, start: 1, row: { stone: 3 }, stages: [{ from: 3, row: { copper: 3 } }, { from: 5, row: { iron: 3 } }], names: N('收集石头', '采石场', '青铜矿场', '铜锡矿坑', '铁矿井', '深层铁矿', '矿业公会', '大铁矿山', '蒸汽铁矿', '露天铁矿场', '自动化铁矿', '太空铁矿站') },
+  { id: 'altar', name: '祭坛', icon: '🗿', era: 1, start: 2, row: { happy: 3 }, auto: [1, 0], names: N('', '祭坛', '图腾柱', '神庙', '圣殿', '大神殿', '大教堂', '巴洛克教堂', '城市公园', '体育场', '主题乐园', '全息娱乐中心') },
+  // 炼制工坊：Rex 定产生活用品
+  { id: 'smelter', name: '炼制工坊', icon: '🔥', era: 2, start: 3, row: { goods: 5 }, auto: [0, 2], names: N('', '', '炼制工坊', '青铜铸坊', '铁匠铺', '兵器工坊', '铁匠行会', '精钢锻坊', '机械锻造厂', '重型机械厂', '精密制造厂', '智能锻造中心') },
+  { id: 'kiln', name: '陶窑', icon: '🏺', era: 2, start: 3, row: { goods: 4 }, auto: [1, 1], names: N('', '', '陶窑', '制陶坊', '彩陶工坊', '瓷器作坊', '官窑', '瓷器工场', '供水站', '自来水厂', '净水厂', '海水淡化厂') },
+  { id: 'pasture', name: '牧场', icon: '🐄', era: 2, start: 3, row: { food: 5 }, auto: [1, 0], names: N('', '', '牧场', '畜栏', '大牧场', '马场', '庄园牧场', '养殖场', '畜牧农场', '现代养殖场', '智能牧场', '细胞培育肉工厂') },
+  { id: 'market', name: '市集', icon: '🏪', era: 3, start: 4, row: { goods: 5 }, auto: [1, 1], names: N('', '', '', '市集', '集市广场', '商业大街', '商人会馆', '交易大厅', '百货公司', '商业中心', '购物广场', '全息商城') },
+  { id: 'herbal', name: '草药铺', icon: '🌿', era: 3, start: 4, row: { happy: 5 }, auto: [1, 1], names: N('', '', '', '草药铺', '医馆', '疗养浴场', '慈善医舍', '医院', '皇家医院', '综合医疗中心', '生物医药中心', '纳米医疗舱') },
+  { id: 'academy', name: '学院', icon: '📚', era: 4, start: 5, row: { happy: 6 }, auto: [1, 1], names: N('', '', '', '', '学院', '图书馆', '经院', '大学', '理工学院', '研究型大学', '大学城', '量子研究院') },
+  { id: 'theatre', name: '剧场', icon: '🎭', era: 4, start: 5, row: { happy: 6 }, auto: [1, 1], names: N('', '', '', '', '剧场', '圆形剧场', '大竞技场', '皇家剧院', '歌剧院', '音乐厅', '文化中心', '沉浸式剧场') },
+  { id: 'textile', name: '纺织坊', icon: '🧵', era: 4, start: 5, row: { goods: 6 }, auto: [1, 1], names: N('', '', '', '', '纺织坊', '织布坊', '丝绸工坊', '纺织行会', '呢绒工场', '纺织厂', '服装厂', '智能纺织厂') },
+  { id: 'bank', name: '银行', icon: '🏦', era: 6, start: 7, row: { goods: 8 }, auto: [1, 1], names: N('', '', '', '', '', '', '银行', '商业银行', '国家银行', '证券交易所', '金融中心', '数字货币中心') },
+  { id: 'plant', weight: 5, name: '电厂', icon: '⚡', era: 8, start: 9, row: { coal: -2, power: 4 * 3 }, names: N('', '', '', '', '', '', '', '', '火力发电厂', '核电站', '太阳能电站', '轨道太阳能站') },
+];
+const FAMILY                         = Object.fromEntries(FAMILIES.map((f) => [f.id, f]));
+
+/** 合并系数：3 座合 1 座，正数（产出、住房、作坊幸福）×3×PRODUCE_GAIN，负数（消耗、矿山负幸福）×3×CONSUME_GAIN */
+const MERGE = {
+  count: 3,
+  maxGroup: 9, // 一次最多合几座；合满 9 座直接升 2 级
+  produceGain: 1.2,
+  consumeGain: 1.2,
+};
+
+/**
+ * 自动吃原料：建筑吃“它这一级对应的原料”，和伐木场、采石场换产出的等级对齐：
+ *   伐木链那份：Lv1–7 吃木，Lv8 起吃煤；采石链那份：Lv1–2 吃石，Lv3–4 吃铜，Lv5 起吃铁。
+ * 另外 Lv≥powerFromLevel 的建筑都要吃电（电厂自己除外）。
+ */
+function tierInputs(lvl        )                   {
+  return [lvl >= 8 ? 'coal' : 'wood', lvl >= 5 ? 'iron' : lvl >= 3 ? 'copper' : 'stone'];
+}
+
+/** 某种建筑第 lvl 级对应的“折合 Lv1”收支（含换产出、自动原料、用电） */
+function lv1Row(family        , lvl        )      {
+  const f = FAMILY[family];
+  let row      = { ...f.row };
+  for (const st of f.stages ?? []) if (lvl >= st.from) row = { ...st.row };
+  if (f.auto) {
+    const [a, b] = tierInputs(lvl);
+    if (f.auto[0]) row[a] = (row[a] ?? 0) - f.auto[0];
+    if (f.auto[1]) row[b] = (row[b] ?? 0) - f.auto[1];
+  }
+  if (lvl >= RULES.powerFromLevel && family !== 'plant') row.power = (row.power ?? 0) - RULES.powerDraw;
+  return row;
+}
+
+/**
+ * 起始级别高的链（银行 Lv7、电厂 Lv9）起始那一级顶几座 Lv1：= 3^((起始级别 − 1) × startScale)。
+ * startScale 0 = 只顶 1 座；1 = 照合并倍率全算（一座 Lv7 银行顶 729 座）。返回“相当于从第几级开始放大”
+ */
+function startBase(family        )         {
+  const st = FAMILY[family]?.start ?? 1;
+  return 1 + (st - 1) * (1 - RULES.startScale);
+}
+
+/** 某种建筑第 lvl 级的收支行（折合 Lv1 按合并规则放大） */
+function rowOf(family        , lvl        )      {
+  const out      = {};
+  for (const [k, v] of Object.entries(lv1Row(family, lvl))                      ) {
+    const g = v > 0 ? MERGE.produceGain : MERGE.consumeGain;
+    out[k] = v * Math.pow(MERGE.count * g, lvl - startBase(family)) * (v > 0 ? RULES.prodMult[k] ?? 1 : 1);
+  }
+  return out;
+}
+const nameOf = (family        , lvl        ) => FAMILY[family].names?.[lvl - 1] || `${FAMILY[family].name} Lv${lvl}`;
+
+/** 时代：照《建筑定义.xlsx》「年代」sheet。第 k 个时代最高合到 Lv k+2 = 村庄中心等级 */
+
+
+
+const ERAS        = [{ name: '' }, { name: '原始社会' }, { name: '青铜时代' }, { name: '铁器时代' }, { name: '古典时代' }, { name: '中世纪' }, { name: '文艺复兴' }, { name: '工业时代' }, { name: '现代' }, { name: '信息时代' }, { name: '未来时代' }];
+
+/**
+ * 村庄中心：不合并，安居人口（住得下且吃得饱）达到门槛就自动升级。
+ * era = 升到这一级后所在的时代（= 等级 − 2，最少 1）；cost = 进入新时代要扣的原料（够了才升）。
+ * 其他建筑等级不超过村庄中心等级 + CORE.levelCapOffset。
+ */
+
+
+                                  
+
+                              
+
+
+const CORE_LEVELS              = [
+  { name: '', settled: 0, era: 1, housing: 0 },
+  { name: '村庄中心', settled: 0, era: 1, housing: 5 },
+  { name: '部落议事棚', settled: 8, era: 1, housing: 8 },
+  { name: '氏族长屋', settled: 20, era: 1, housing: 12, cost: { wood: 30, stone: 20 } },
+  { name: '城邦议事厅', settled: 45, era: 2, housing: 18, cost: { wood: 60, copper: 40 } },
+  { name: '卫城', settled: 90, era: 3, housing: 25, cost: { copper: 200 } },
+  { name: '元老院', settled: 170, era: 4, housing: 35, cost: { iron: 300 } },
+  { name: '王城要塞', settled: 300, era: 5, housing: 50, cost: { iron: 800, wood: 800 } },
+  { name: '市政宫', settled: 500, era: 6, housing: 70, cost: { iron: 2000 } },
+  { name: '市政大楼', settled: 800, era: 7, housing: 100, cost: { coal: 3000, iron: 3000 } },
+  { name: '行政中心', settled: 1200, era: 8, housing: 140, cost: { coal: 8000 } },
+  { name: '智慧城市中枢', settled: 1800, era: 9, housing: 200, cost: { power: 20000 } },
+  { name: '星港都会核心', settled: 2700, era: 10, housing: 280, cost: { power: 60000 } },
+];
+const CORE = {
+  levelCapOffset: 0, // 0 = 其他建筑最高等级 = 村庄中心等级
+  plotsPerLevel: 4, // 可拥有地块数 = 村庄中心等级 × 这个数
+};
+
+// 2026-11-28 基准（Rex 定）：随机落地、每种建筑只发它地图上最高两级、不选卡直接发 3 种、按固定比例随机、仓库按座数
+const RULES = {
+  // 地图
+  plotSize: 8,
+  worldPlots: 7, // 世界是 5×5 块地
+  // 人口：每回合 +（popBase + popPerTurn × 回合数），不管玩家做什么
+  startPop: 4,
+  popBase: 1,
+  popPerTurn: 0.08,
+  popRate: 0.025, // 按比例增长：每回合 + 当前人口 × popRate（比如 0.03 = 3%）
+  foodPerPerson: 1,
+  needMult: 2.5, // 每人需求（粮食/住房/幸福/生活用品）整体倍数，1 = 不变
+  needMultFrom: 5, // 从第几个大回合开始加
+  needMultRamp: 10, // 用几个大回合加满
+  prodMult: { housing: 1, food: 1, happy: 1, power: 2, iron: 0.6 }                          , // 建筑基础产量倍数（按产出项，村庄中心不算）
+  needMix: { housing: 1.5, food: 1.8, happy: 0.7, goods: 1.5 }                          , // needMult 多出来的部分按项再乘：幸福本来就最紧，少加；粮食最松，多加
+  needPerLevel: 1.08, // 每人需求随村庄中心等级放大：× needPerLevel^(等级 − needFromLevel)。1 = 不变
+  needFromLevel: 2, // 从村庄中心第几级开始放大
+  // 幸福度（生命值）：= 作坊幸福 + 建筑自带幸福 − 人口 × 每人需求 − 扣分
+  // 每人幸福需求按回合慢慢涨（2026-11-27 Rex 定）：= happyBase + happyPerTurn × 回合数，最多 happyMax
+  happyBase: 1,
+  happyPerTurn: 0.01, // 第 100 回合每人要 2，第 200 回合要 3
+  happyMax: 99,
+  // 生活用品（2026-11-27 新增）：从 goodsFromEra 时代起按人头消耗，每人 = goodsBase + goodsPerTurn × 回合；不够的人每人扣 goodsPenalty 幸福
+  goodsFromEra: 2,
+  goodsBase: 0.5,
+  goodsPerTurn: 0.005,
+  goodsPenalty: 1,
+  goodsRamp: 30, // >0：进入时代后这么多小回合内需求从 0 涨到 goodsBase（0 = 一进时代就要满额）
+  // 电力：Lv≥powerFromLevel 的建筑每座吃 powerDraw（折合 Lv1，再按合并放大），电不够就按比例减产
+  manualCoreUp: false, // true = 村庄中心满足条件时由玩家按一下升级（测试版界面用）；模拟器里等于立刻按
+  autoDeal: true, // 开局和每个大回合开始自动发完本回合的建筑（玩家不用点领取）
+  capMode: 'era'          , // 合并等级上限：'core' = 村庄中心等级 + mergeCapOffset；'era' = max(村庄中心等级, 时代 + 2)
+  mergeCapOffset: 0,
+  overCapMax: 0, // 软上限：超过上限几级以内还能合（要额外行动力）
+  overCapAP: 2, // 超上限合并：每格占地额外花几点
+  plantGuarantee: true, // 第一座用电建筑出现、还没有电厂时，下一次发牌保证有电厂
+  powerFromLevel: 9,
+  powerDraw: 0.5,
+  // 祭坛从 Lv2 起（新表），开局村庄中心 Lv1 时没有幸福来源：先让村庄中心自带幸福 = 自带住房 × coreHappy（占位）
+  coreHappy: 2,
+  coreSettledMult: 3, // 村庄中心 L3 起的升级门槛（安居人口）× 这个数（L2 不变：祭坛 Lv2 才有，开局撑不住），调大 = 升级慢、整局变长
+  // 起始级别高的链（银行 Lv7、电厂 Lv9）起始那一级顶 3^((起始级别 − 1) × startScale) 座 Lv1。0 = 顶 1 座，1 = 顶 729 座（Lv7）
+  startScale: 0.5,
+  // 发卡时缺“换产出才有”的原料（煤要伐木场 Lv8）：true = 直接发那一级；false = 照常发卡片等级，玩家自己合上去
+  stageJump: true,
+  lightGreen: 1.25,
+  // 后台动态难度（玩家看不到）：每小回合，全绿 → 发卡量倍数 −ddaStep；有红 → +ddaStep；两项红 → +3×ddaStep；限制在 [ddaMin, ddaMax]
+  ddaStep: 0,
+  ddaMin: 0.4,
+  ddaMax: 1.5,
+  ddaFromRound: 10, // 资源红黄绿：供给/需求 ≥ 这个数算绿，≥1 黄，<1 红
+  homelessPenalty: 1, // 每个无家可归的人扣多少
+  hungerPenalty: 1, // 每个吃不饱的人扣多少
+  /** 分档。happyPerPop=true 时门槛按“幸福度 ÷ 人口”算（设计文档示意是绝对值 -10，人口上千后会太严，先按人均） */
+  happyPerPop: true,
+  tiers: [
+    { min: 0, mult: 1 },
+    { min: -0.1, mult: 0.9 },
+    { min: -0.25, mult: 0.75 },
+  ],
+  failLine: -0.4, // 低于这条线算危险回合
+  failTurns: 2, // 连续几回合低于失败线 Game Over（lives = 0 时才用）
+  // 2026-12-03 Rex：三条命。每个大回合结束时，只要有一项资源是红灯（供给 ÷ 需求 < 1）就扣 1 条命（几项红也只扣 1），
+  // 扣完 Game Over。按玩家按“结束回合”那一刻看到的灯判定。开了以后不再用上面的幸福失败线。0 = 用旧的幸福失败线
+  lives: 3,
+  // 大回合（2026-11-27 Rex 提议）：几个小回合合成一个大回合。大回合开始时一次给齐这几个小回合的行动力和选卡次数，
+  // 玩家操作完点结束，连续结算这几个小回合（人口增长、生产、幸福度按小回合算）。1 = 原来的每回合一结算
+  turnsPerRound: 3,
+  // 行动力：每回合 apBase + apPerEra × (时代 − 1)，可以存一点到下回合
+  apBase: 24,
+  apPerEra: 1,
+  apCarryMax: 5, // 回合末最多留多少到下回合
+  moveCostPerCell: 1, // 移动/旋转 = 占地格数 × 这个数
+  plotApBase: 4, // 买第 2 块地花几点行动力
+  plotApStep: 1, // 之后每块多几点
+  // 合并返还：被合建筑格数 ×（1 + 多合的座数）；连锁合并返还 × comboMult
+  mergeRefund: true,
+  comboMult: 2,
+  mergeOnLanding: true, // 新建筑落地凑够 3 座就自动合并
+  refundMult: 1, // 合并返还 × 这个数（1 = 返还刚好等于挪一座同级建筑的花费，合并不亏不赚）
+  refundOnLanding: false, // 落地触发的合并给不给返还
+  landRandom: true, // true = 新建筑在空位里随机落（2026-11-28 Rex 定）；false = 贴同种 / 靠近上一座
+  landNextToSame: true, // 新建筑优先落在同种同级建筑旁边（v9 规则）
+  // 新建筑：每回合 1 次 cardChoices 选 1，每张卡的价值 ≈ arrivalPerPop × 本回合人口增长（单位 = 几座 Lv1）
+  cardChoices: 3,
+  dealFamilies: 3, // >0 = 不选卡：每次随机直接发这么多种建筑（价值平分）
+  dealNeedWeight: 1, // 不选卡时，缺口大的建筑被抽中的权重（0 = 完全随机）
+  dealNeedWeightEnd: 0, // ≥0：追缺口的权重随回合从 dealNeedWeight 变到这个数（0 = 后期完全按固定比例）
+  dealNeedTurns: 30, // 在第几小回合变到 dealNeedWeightEnd
+  arrivalPerPop: 8,
+  needMargin: 1.1,
+  needMarginEnd: 0, // >0：富余比例随回合从 needMargin 线性变到这个数（比如 1.3 → 0.95）
+  needMarginTurns: 150, // 在第几小回合变到 needMarginEnd
+  matNeedMult: 1, // 原料缺口发卡加权（>1 = 多发伐木场/采石场） // 发卡时住房/粮食/幸福按需求的几倍算够（原来是 +2）
+  needHorizon: 1, // 发卡看几回合以后的缺口（人口按增长推算）；试过 5，早期会饿死，先用 1
+  arrivalPerFamily: 0, // 每多开放一种建筑，卡牌价值多几成（0.1 = 每多一种 +10%）
+  arrivalBaseFamilies: 4, // 开局开放几种（田地、伐木场、住房、采石场）不加
+  arrivalMin: 3, // 每张卡至少值几座 Lv1
+  bundleMinCount: 6, // 卡里同种建筑至少几座：价值不够就降级发
+  // 时代升级后旧时代等级只补齐（2026-11-27 Rex 提议，先做成开关）：
+  // 开着时，每个时代发卡的最低等级 = eraCardLevel[时代]；低于它的等级只补到凑满 3 座为止，之后不再发
+  oldLevelFillOnly: false,
+  eraCardLevel: [0, 1, 2, 3, 4, 5],
+  autoFillGap: 0, // >0 时：比发卡等级低这么多级及以上的零头，每个大回合开始自动补到 3 座（不自动合），之后不再发。Rex 定 3
+  autoFillRef: 'card'                     , // 'family' = 按这种建筑自己的最高等级算“低几级”
+  cardTopLevels: 2, // >0（Rex 定 2）：卡里每种建筑只发它地图上最高的这几个等级，更低的不发、只从最低一级补零头（这时 autoFillGap 不用）
+  cardTopRef: 'family'                     , // 'family' = 最高 2 级按这种建筑地图上的最高等级；'card' = 按这回合卡牌等级（建筑小、放得下）
+  fillRemainders: false, // 发卡时顺便把同种建筑低等级的零头补到 3 座（凑不齐的低级建筑就能合掉）
+  // 仓库：放不下的新建筑进仓库，每回合开始按落地规则自动放出（玩家不能选位置）
+  warehouseCells: 6,
+  warehouseSlots: 5, // >0 = 仓库按座数算（不管多大），容量 = warehouseSlots + warehouseSlotsPerEra × (时代 − 1)
+  warehouseSlotsPerEra: 2,
+  sellRatio: 0.5, // 卖出返还 = max(sellMin, floor(格数 × sellRatio))；应低于合并返还
+  sellMin: 1,
+  allowMapSell: true, // 地图上的建筑也能卖
+  // 开局
+  startRes: { wood: 10, stone: 5 }                                   ,
+  startBuildings: ['field', 'field', 'lumber', 'lumber', 'quarry'],
+};
+
+/** 关卡间商店：用金币买开局建筑。价格按“相当于几座 Lv1”，最高比村庄中心低 1 级 */
+const META_SHOP = {
+  goldPerLv1: 10,
+  price: (lvl        ) => META_SHOP.goldPerLv1 * Math.pow(MERGE.count, lvl - 1),
+  maxLevelBelowCore: 1,
+};
+
+/** 某个时代会用到的原料（资源栏只显示这些） */
+function materialsOfEra(era        )           {
+  const used = new Set        ();
+  for (const f of FAMILIES) if (f.era <= era) for (let L = f.start; L <= Math.min(MAX_LEVEL, era + 2); L++) for (const k of Object.keys(lv1Row(f.id, L))) if ((MATERIALS            ).includes(k)) used.add(k          );
+  for (const c of CORE_LEVELS) if (c.era <= era + 1 && c.cost) for (const k of Object.keys(c.cost)) used.add(k          );
+  return MATERIALS.filter((m) => used.has(m));
+}
+
+// v10 规则：纯逻辑，不碰界面。数值全部来自 ./data。
+
+
+
+                                                                                                                              
+
+
+
+
+
+
+                                                            
+                                                                 
+
+
+                                                                             
+
+                                       
+                                      
+
+                                                          
+
+
+
+
+
+
+
+
+
+
+
+
+
+                               
+
+
+
+                                    
+
+
+                                  
+                             
+                               
+                                             
+
+
+
+                                     
+                                      
+                                          
+                                            
+
+
+
+
+
+
+
+
+
+
+                                               
+
+
+
+// ---------- 基础 ----------
+
+/** 用 state 里的随机数状态取一个 [0,1) 随机数 */
+function rand(s                ) {
+  s.rs = (s.rs * 1664525 + 1013904223) >>> 0;
+  return s.rs / 2 ** 32;
+}
+function rng(seed        ) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 2 ** 32;
+  };
+}
+const zero = ()                         => Object.fromEntries(RES_KEYS.map((k) => [k, 0]))                          ;
+const cells = (s                          ) => s.w * s.h;
+const footprint = (lvl        ) => FOOTPRINTS[Math.min(lvl, FOOTPRINTS.length) - 1];
+const levelCap = (s       ) => Math.min(FOOTPRINTS.length, s.coreLevel + CORE.levelCapOffset);
+const apPerTurn = (s       ) => RULES.apBase + RULES.apPerEra * (s.era - 1);
+/** 第 turn 回合的人口增长 = 固定部分 + 按回合加的部分 + 当前人口 × popRate（按比例增长） */
+const popGrowth = (turn        , pop = 0) => RULES.popBase + RULES.popPerTurn * turn + RULES.popRate * pop;
+const core = (s       ) => s.buildings.find((b) => b.core) ;
+const rowOfB = (b          )      => (b.core ? { housing: CORE_LEVELS[b.lvl].housing, happy: CORE_LEVELS[b.lvl].housing * RULES.coreHappy } : rowOf(b.fam, b.lvl));
+const nameOfB = (b          ) => (b.core ? CORE_LEVELS[b.lvl].name : nameOf(b.fam, b.lvl));
+const byId = (s       , id        ) => s.buildings.find((b) => b.id === id);
+const shownMaterials = (s       ) => materialsOfEra(s.era);
+
+/** 每人幸福需求：按回合慢慢涨，和时代无关 */
+const happyPerPerson = (s       ) => Math.min(RULES.happyMax, RULES.happyBase + RULES.happyPerTurn * s.turn);
+
+// ---------- 地图 ----------
+
+const plotOf = (s       , x        , y        ) => Math.floor(y / s.plot) * s.wp + Math.floor(x / s.plot);
+const cellOwned = (s       , x        , y        ) => x >= 0 && y >= 0 && x < s.size && y < s.size && s.owned[plotOf(s, x, y)];
+const ownedCount = (s       ) => s.owned.filter(Boolean).length;
+const plotQuota = (s       ) => s.coreLevel * CORE.plotsPerLevel;
+const plotAp = (s       ) => RULES.plotApBase + RULES.plotApStep * Math.max(0, ownedCount(s) - 1);
+
+function ownedBounds(s       ) {
+  let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+  s.owned.forEach((o, i) => {
+    if (!o) return;
+    const px = i % s.wp, py = Math.floor(i / s.wp);
+    x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py);
+  });
+  return { x0: x0 * s.plot, y0: y0 * s.plot, w: (x1 - x0 + 1) * s.plot, h: (y1 - y0 + 1) * s.plot };
+}
+
+function occupancy(s       )             {
+  const occ = new Int32Array(s.size * s.size);
+  for (const b of s.buildings) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) occ[y * s.size + x] = b.id;
+  return occ;
+}
+
+function fits(s       , x        , y        , w        , h        , ignore              = new Set(), occ = occupancy(s))          {
+  if (x < 0 || y < 0 || x + w > s.size || y + h > s.size) return false;
+  for (let yy = y; yy < y + h; yy++)
+    for (let xx = x; xx < x + w; xx++) {
+      if (!cellOwned(s, xx, yy)) return false;
+      const id = occ[yy * s.size + xx];
+      if (id && !ignore.has(id)) return false;
+    }
+  return true;
+}
+
+function freeCells(s       )         {
+  return ownedCount(s) * s.plot * s.plot - s.buildings.reduce((a, b) => a + cells(b), 0);
+}
+
+function rectDist(a      , b      ) {
+  const dx = Math.max(0, a.x - (b.x + b.w - 1), b.x - (a.x + a.w - 1));
+  const dy = Math.max(0, a.y - (b.y + b.h - 1), b.y - (a.y + a.h - 1));
+  return Math.max(dx, dy);
+}
+function touching(a      , b      )          {
+  const ox = a.x < b.x + b.w && b.x < a.x + a.w;
+  const oy = a.y < b.y + b.h && b.y < a.y + a.h;
+  return (ox && (a.y + a.h === b.y || b.y + b.h === a.y)) || (oy && (a.x + a.w === b.x || b.x + b.w === a.x));
+}
+function lexLess(a          , b          ) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
+  return false;
+}
+const sameKind = (a                                              , b                                              ) => !a.core && !b.core && a.fam === b.fam && a.lvl === b.lvl;
+
+/**
+ * 落地规则（v9）：从 anchor（最后放下的建筑，没有就用村庄中心）往外一圈圈顺时针找空位，
+ * 优先挨着同种同级建筑；cover=true 时优先压住 anchor 原来的格子（合并结果用）。
+ */
+function landingSpot(s       , item      , anchor      , ignore              = new Set(), cover = false)              {
+  const [w0, h0] = footprint(item.lvl);
+  const shapes = w0 === h0 ? [[w0, h0]] : [[w0, h0], [h0, w0]];
+  const occ = occupancy(s);
+  const bd = ownedBounds(s);
+  // 2026-11-28 Rex：随机落地。在已有地块的所有放得下的位置里随机挑一个（村庄中心升级挤开建筑时不随机）
+  if (RULES.landRandom && !cover) {
+    const spots         = [];
+    for (const [w, h] of shapes)
+      for (let y = bd.y0; y <= bd.y0 + bd.h - h; y++)
+        for (let x = bd.x0; x <= bd.x0 + bd.w - w; x++) if (fits(s, x, y, w, h, ignore, occ)) spots.push({ x, y, w, h });
+    return spots.length ? spots[Math.floor(rand(s) * spots.length)] : null;
+  }
+  const same = RULES.landNextToSame ? s.buildings.filter((b) => !ignore.has(b.id) && sameKind(b, item)) : [];
+  const cx = anchor.x + anchor.w / 2, cy = anchor.y + anchor.h / 2;
+  let best              = null;
+  let bestKey                  = null;
+  for (const [w, h] of shapes)
+    for (let y = bd.y0; y <= bd.y0 + bd.h - h; y++)
+      for (let x = bd.x0; x <= bd.x0 + bd.w - w; x++) {
+        if (!fits(s, x, y, w, h, ignore, occ)) continue;
+        const sp = { x, y, w, h };
+        const ox = Math.max(0, Math.min(x + w, anchor.x + anchor.w) - Math.max(x, anchor.x));
+        const oy = Math.max(0, Math.min(y + h, anchor.y + anchor.h) - Math.max(y, anchor.y));
+        const overlap = ox * oy;
+        const ring = overlap > 0 ? 0 : rectDist(sp, anchor);
+        const adj = same.filter((o) => touching(sp, o)).length;
+        const ang = (Math.atan2(x + w / 2 - cx, -(y + h / 2 - cy)) + 2 * Math.PI) % (2 * Math.PI);
+        const key = cover ? [ring, -overlap, -adj, ang] : [adj > 0 ? 0 : 1, ring, -adj, ang];
+        if (!bestKey || lexLess(key, bestKey)) { best = sp; bestKey = key; }
+      }
+  return best;
+}
+
+function addBuilding(s       , item      , sp      )           {
+  const b           = { id: s.nextId++, fam: item.fam, lvl: item.lvl, ...sp };
+  s.buildings.push(b);
+  if (s.stats && !s.stats.lvTurn[item.lvl]) s.stats.lvTurn[item.lvl] = s.turn;
+  return b;
+}
+
+const warehouseUsed = (s       ) => s.warehouse.reduce((a, it) => a + cells({ w: footprint(it.lvl)[0], h: footprint(it.lvl)[1] }), 0);
+const itemCells = (it      ) => { const [w, h] = footprint(it.lvl); return w * h; };
+
+function toWarehouse(s       , it      )          {
+  // 按座数算（2026-11-27 Rex）：容量 = 基础 + 每进一个时代加几座（以后做成局外升级）；否则按格数
+  const fitsWh = RULES.warehouseSlots > 0
+    ? s.warehouse.length < RULES.warehouseSlots + RULES.warehouseSlotsPerEra * (s.era - 1)
+    : warehouseUsed(s) + itemCells(it) <= RULES.warehouseCells;
+  if (fitsWh) {
+    s.warehouse.push(it);
+    s.stats.toWarehouse++;
+    const st = s.stats                                                      ;
+    if (s.warehouse.length > (st.whPeak ?? 0)) { st.whPeak = s.warehouse.length; st.whPeakEra = s.era; }
+    return true;
+  }
+  s.stats.lost++;
+  // 丢弃原因：地块额度满 / 还能买地但行动力不够 / 能买也买得起（机器人没先买）；另记空格够不够（够 = 地图上是碎格子放不下）
+  const lw = (s.stats.lostWhy ??= {});
+  const canBuy = ownedCount(s) < plotQuota(s) && buyablePlots(s).length > 0;
+  const why = !canBuy ? 'quota' : s.ap < plotAp(s) ? 'ap' : 'notBought';
+  lw[why] = (lw[why] ?? 0) + 1;
+  if (freeCells(s) >= itemCells(it)) lw.fragmented = (lw.fragmented ?? 0) + 1;
+  if (!RULES.warehouseSlots && itemCells(it) > RULES.warehouseCells) lw.tooBigForWarehouse = (lw.tooBigForWarehouse ?? 0) + 1;
+  return false;
+}
+
+/** 新建筑落地（不花行动力）；放不下进仓库，仓库满了就丢掉。返回落地的建筑 */
+/** 玩家（机器人）介入点：新建筑找不到地方时，可以先花行动力挪开别的建筑腾位置，腾出来返回 true */
+const hooks                                               = {};
+
+function land(s       , it      , noMerge = false)                  {
+  const anchor = s.lastPlaced ?? core(s);
+  let sp = landingSpot(s, it, anchor);
+  if (!sp && hooks.noSpot?.(s, it)) sp = landingSpot(s, it, s.lastPlaced ?? core(s));
+  if (!sp) { toWarehouse(s, it); return null; }
+  const b = addBuilding(s, it, sp);
+  s.lastPlaced = sp;
+  if (RULES.mergeOnLanding && !noMerge) autoMerge(s, b, true);
+  return b;
+}
+
+/**
+ * 低级零头自动补齐（2026-11-27 Rex 定）：比当前发卡等级低 autoFillGap 级及以上的建筑，
+ * 每个大回合开始时把零头（1 或 2 座）补到 3 座，不自动合并，等玩家自己挪过去合。这些等级以后不再出现在卡里。
+ */
+function autoFillLow(s       ) {
+  if (RULES.cardTopLevels) {
+    // 每种建筑：最高 cardTopLevels 级以下的等级不再发，只补零头；一次只补最低的那一级（凑整后玩家合上去，下回合再补上一级）
+    const byFam = new Map                             ();
+    for (const b of s.buildings) {
+      if (b.core) continue;
+      const m = byFam.get(b.fam) ?? new Map                ();
+      m.set(b.lvl, (m.get(b.lvl) ?? 0) + 1);
+      byFam.set(b.fam, m);
+    }
+    for (const [fam, m] of byFam) {
+      const top = RULES.cardTopRef === 'card' ? famLevel(s, fam, bundleLevel(s, arrivalValue(s))) : Math.max(...m.keys());
+      const lows = [...m.entries()].filter(([L, n]) => L <= top - RULES.cardTopLevels && n % MERGE.count).sort((a, b) => a[0] - b[0]);
+      if (!lows.length) continue;
+      const [L, n] = lows[0];
+      for (let i = n % MERGE.count; i < MERGE.count; i++) { s.stats.arrived++; s.stats.autoFilled = (s.stats.autoFilled ?? 0) + 1; land(s, { fam, lvl: L }, true); }
+    }
+    return;
+  }
+  if (!RULES.autoFillGap) return;
+  // 参照等级：'card' = 比发卡等级低 autoFillGap 级；'family' = 比这种建筑在地图上的最高等级低 autoFillGap 级（Rex：田地到 Lv5，Lv3 就补）
+  const cardTop = bundleLevel(s, arrivalValue(s)) - RULES.autoFillGap;
+  const famMax = new Map                ();
+  for (const b of s.buildings) if (!b.core) famMax.set(b.fam, Math.max(famMax.get(b.fam) ?? 0, b.lvl));
+  const topOf = (fam        ) => (RULES.autoFillRef === 'family' ? (famMax.get(fam) ?? 0) - RULES.autoFillGap : cardTop);
+  const cnt = new Map                ();
+  for (const b of s.buildings) if (!b.core && b.lvl <= topOf(b.fam)) cnt.set(`${b.fam}:${b.lvl}`, (cnt.get(`${b.fam}:${b.lvl}`) ?? 0) + 1);
+  for (const [k, n] of cnt) {
+    const r = n % MERGE.count;
+    if (!r) continue;
+    const [fam, lvl] = k.split(':');
+    for (let i = r; i < MERGE.count; i++) { s.stats.arrived++; s.stats.autoFilled = (s.stats.autoFilled ?? 0) + 1; land(s, { fam, lvl: Number(lvl) }, true); }
+  }
+}
+
+// ---------- 合并 ----------
+
+function groupOf(s       , b          )             {
+  const same = s.buildings.filter((x) => sameKind(x, b));
+  const out = [b];
+  const seen = new Set([b.id]);
+  for (let i = 0; i < out.length; i++)
+    for (const o of same)
+      if (!seen.has(o.id) && touching(out[i], o)) { seen.add(o.id); out.push(o); }
+  return out;
+}
+
+
+
+function planMerge(s       , anchor          , combo        , landing         )                                         {
+  if (anchor.core) return null;
+  const group = groupOf(s, anchor);
+  if (group.length < MERGE.count) return null;
+  let to = anchor.lvl + 1;
+  const cap = mergeCap(s);
+  // 软上限：超过上限 overCapMax 级以内也能合，但每次额外花 overCapAP × 合成后占地格数 的行动力
+  let extra = 0;
+  if (to > cap) {
+    if (to > cap + RULES.overCapMax || landing) return null;
+    extra = RULES.overCapAP * cells({ w: footprint(to)[0], h: footprint(to)[1] });
+    if (s.ap < extra) return null;
+  }
+  // 一次合满 maxGroup 座直接升 2 级；升不了 2 级就只合 3 座，剩下的留在原地
+  const jump = group.length >= MERGE.maxGroup && to + 1 <= cap && !extra;
+  if (jump) to++;
+  const used = group.slice(0, jump ? MERGE.maxGroup : MERGE.count);
+  const ids = used.map((u) => u.id);
+  const spot = landingSpot(s, { fam: anchor.fam, lvl: to }, anchor, new Set(ids), true);
+  if (!spot) return null;
+  const pay = RULES.mergeRefund && (!landing || RULES.refundOnLanding);
+  const refund = pay ? Math.floor(cells(anchor) * RULES.refundMult * (1 + used.length - MERGE.count) * (combo > 0 ? RULES.comboMult : 1)) : 0;
+  return { ids, used: used.length, fam: anchor.fam, from: anchor.lvl, to, spot, refund: refund - extra, combo };
+}
+/** 合并的等级上限（2026-11-28 Rex：只看村庄中心太死）：capMode 'core' = 村庄中心等级 + mergeCapOffset；'era' = max(村庄中心等级, 时代 + 2) */
+const mergeCap = (s       ) => Math.min(FOOTPRINTS.length, RULES.capMode === 'era' ? Math.max(levelCap(s), s.era + 2) : levelCap(s) + RULES.mergeCapOffset);
+
+/** 以 anchor 为起点自动合并（含连锁） */
+function autoMerge(s       , anchor          , landing = false)              {
+  const steps              = [];
+  let cur                  = anchor;
+  const leftovers             = [];
+  for (let combo = 0; cur && combo < 12; combo++) {
+    const p = planMerge(s, cur, combo, landing);
+    if (!p) break;
+    const ids = new Set(p.ids);
+    // 完整成本记账：这次合并用到的建筑，落地以后一共被挪了几座、花了多少行动力
+    {
+      const fc = ((s.stats                                                ).full ??= {});
+      const used = s.buildings.filter((u) => ids.has(u.id));
+      const spent = used.reduce((a, u) => a + (u.spent ?? 0), 0);
+      const moved = used.filter((u) => (u.spent ?? 0) > 0).length;
+      fc.n = (fc.n ?? 0) + 1; fc.spent = (fc.spent ?? 0) + spent; fc.moved = (fc.moved ?? 0) + moved; fc.refund = (fc.refund ?? 0) + p.refund;
+      fc[`m${Math.min(moved, 3)}`] = (fc[`m${Math.min(moved, 3)}`] ?? 0) + 1;
+      if (spent > p.refund) fc.loss = (fc.loss ?? 0) + 1; else if (spent < p.refund) fc.gain = (fc.gain ?? 0) + 1; else fc.even = (fc.even ?? 0) + 1;
+    }
+    if (combo === 0) leftovers.push(...groupOf(s, cur).filter((b) => !ids.has(b.id)));
+    s.buildings = s.buildings.filter((u) => !ids.has(u.id));
+    cur = addBuilding(s, { fam: p.fam, lvl: p.to }, p.spot);
+    s.lastPlaced = p.spot;
+    s.ap += p.refund;
+    s.stats.apRefund += p.refund;
+    if (landing && combo === 0) s.stats.landingMerges++;
+    else s.stats.merges++;
+    if (combo > 0) s.stats.combos++;
+    steps.push(p);
+  }
+  // 一组超过 3 座时剩下的：还连着 3 座就接着合
+  for (const b of leftovers) if (s.buildings.includes(b) && groupOf(s, b).length >= MERGE.count) steps.push(...autoMerge(s, b, landing));
+  return steps;
+}
+
+/** 把所有已经连成 3 座的组合掉（村庄中心升级、等级上限提高后调用） */
+function mergeAll(s       ) {
+  for (let guard = 0; guard < 50; guard++) {
+    const b = s.buildings.find((x) => !x.core && groupOf(s, x).length >= MERGE.count && planMerge(s, x, 0, true));
+    if (!b) return;
+    autoMerge(s, b, true);
+  }
+}
+
+// ---------- 玩家操作（花行动力） ----------
+
+const moveCost = (b          ) => cells(b) * RULES.moveCostPerCell;
+const sellRefund = (it                 ) => {
+  const [w, h] = footprint(it.lvl);
+  return Math.max(RULES.sellMin, Math.floor(w * h * RULES.sellRatio));
+};
+
+
+
+function move(s       , id        , x        , y        , rot = false)             {
+  const b = byId(s, id);
+  if (!b) return { err: '找不到建筑', merges: [] };
+  if (b.core) return { err: '村庄中心不能移动', merges: [] };
+  const w = rot ? b.h : b.w, h = rot ? b.w : b.h;
+  if (b.x === x && b.y === y && !rot) return { err: null, merges: autoMerge(s, b) };
+  const c = moveCost(b);
+  if (s.ap < c) return { err: `行动力不够：要 ${c} 点`, merges: [] };
+  if (!fits(s, x, y, w, h, new Set([id]))) return { err: '放不下', merges: [] };
+  s.ap -= c;
+  s.stats.apMove += c;
+  b.spent = (b.spent ?? 0) + c;
+  Object.assign(b, { x, y, w, h });
+  s.lastPlaced = { x, y, w, h };
+  return { err: null, merges: autoMerge(s, b) };
+}
+
+const rotate = (s       , id        ) => { const b = byId(s, id); return b ? move(s, id, b.x, b.y, true) : { err: '找不到建筑', merges: [] }; };
+
+/** 预览用的快速复制：建筑、仓库、地块、资源、统计复制一层；日志、卡牌不复制（预览不会改它们） */
+function previewClone(s       )        {
+  const st                          = {};
+  for (const [k, v] of Object.entries(s.stats)) st[k] = Array.isArray(v) ? v.slice() : v && typeof v === 'object' ? { ...v } : v;
+  return {
+    ...s,
+    buildings: s.buildings.map((b) => ({ ...b })),
+    warehouse: s.warehouse.map((it) => ({ ...it })),
+    owned: s.owned.slice(),
+    res: { ...s.res },
+    lastPlaced: s.lastPlaced && { ...s.lastPlaced },
+    stats: st                    ,
+    log: [],
+  };
+}
+function previewMove(s       , id        , x        , y        , rot = false)             {
+  // 预览只复制会变的部分（日志不复制）
+  const copy = previewClone(s);
+  return move(copy, id, x, y, rot);
+}
+
+function buyablePlots(s       )           {
+  const out           = [];
+  for (let i = 0; i < s.owned.length; i++) {
+    if (s.owned[i]) continue;
+    const px = i % s.wp, py = Math.floor(i / s.wp);
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+      const nx = px + dx, ny = py + dy;
+      return nx >= 0 && ny >= 0 && nx < s.wp && ny < s.wp && s.owned[ny * s.wp + nx];
+    })) out.push(i);
+  }
+  return out;
+}
+
+/** 买地：只花行动力 */
+function buyPlot(s       , i        )                {
+  if (!buyablePlots(s).includes(i)) return '只能买相邻地块';
+  if (ownedCount(s) >= plotQuota(s)) return `村庄中心升级后才能买更多地（现在最多 ${plotQuota(s)} 块）`;
+  const c = plotAp(s);
+  if (s.ap < c) return `行动力不够（要 ${c} 点）`;
+  s.ap -= c;
+  s.stats.apPlot += c;
+  s.stats.plotsBought++;
+  s.owned[i] = true;
+  releaseWarehouse(s);
+  return null;
+}
+
+/** 卖出仓库里的第 idx 件 */
+function sellWarehouse(s       , idx        )                {
+  const it = s.warehouse[idx];
+  if (!it) return '仓库里没有这件';
+  s.warehouse.splice(idx, 1);
+  const r = sellRefund(it);
+  s.ap += r; s.stats.apSell += r; s.stats.sold++;
+  return null;
+}
+/** 卖出地图上的建筑 */
+function sellBuilding(s       , id        )                {
+  if (!RULES.allowMapSell) return '只能卖仓库里的建筑';
+  const b = byId(s, id);
+  if (!b) return '找不到建筑';
+  if (b.core) return '村庄中心不能卖';
+  s.buildings = s.buildings.filter((x) => x !== b);
+  const r = sellRefund(b);
+  s.ap += r; s.stats.apSell += r; s.stats.sold++;
+  releaseWarehouse(s);
+  return null;
+}
+
+/** 仓库自动落地（玩家不能选位置），大的先放 */
+function releaseWarehouse(s       ) {
+  const items = [...s.warehouse].sort((a, b) => b.lvl - a.lvl);
+  s.warehouse = [];
+  for (const it of items) {
+    const anchor = s.lastPlaced ?? core(s);
+    let sp = landingSpot(s, it, anchor);
+    if (!sp && hooks.noSpot?.(s, it)) sp = landingSpot(s, it, s.lastPlaced ?? core(s));
+    if (!sp) { s.warehouse.push(it); continue; }
+    const b = addBuilding(s, it, sp);
+    s.lastPlaced = sp;
+    if (RULES.mergeOnLanding) autoMerge(s, b, true);
+  }
+}
+
+// ---------- 选卡 ----------
+
+const cardItems = (c      )         => (c.kind === 'mixed' ? c.items : Array.from({ length: c.count }, () => ({ fam: c.fam, lvl: c.lvl })));
+const itemValue = (it      ) => Math.pow(MERGE.count, it.lvl - baseLevel(it.fam));
+const cardValue = (c      ) => cardItems(c).reduce((a, it) => a + itemValue(it), 0);
+const pool = (s       ) => FAMILIES.filter((f) => f.era <= s.era && f.start <= levelCap(s));
+/** 这种建筑在卡里发几级：至少是它的起始级别 */
+const baseLevel = (fam        ) => startBase(fam);
+const famTop = (s       , fam        ) => s.buildings.reduce((m, b) => (!b.core && b.fam === fam ? Math.max(m, b.lvl) : m), 0);
+const famLevel = (s       , fam        , lvl        ) => {
+  const st = FAMILY[fam]?.start ?? 1;
+  // 发的这一级价值 ≈ 卡片等级 lvl 的价值
+  const L = Math.max(st, Math.min(levelCap(s), Math.round(baseLevel(fam) + lvl - 1)));
+  // 只发这种建筑地图上最高的 cardTopLevels 个等级（2026-11-27 Rex）；更低的只补零头
+  const top = famTop(s, fam);
+  if (!RULES.cardTopLevels || !top || RULES.cardTopRef === 'card') return L;
+  return Math.max(st, Math.min(top, Math.max(top - RULES.cardTopLevels + 1, L)));
+};
+/** 每人生活用品需求（goodsFromEra 时代以前不要） */
+// 进入生活用品时代后需求从 goodsBase 慢慢涨（goodsRamp 小回合内从 0 涨到 goodsBase，免得一进时代就全城缺货）
+const goodsPerPerson = (s       ) => {
+  if (s.era < RULES.goodsFromEra) return 0;
+  const since = s.turn - (s.goodsStart ?? s.turn);
+  return RULES.goodsBase * Math.min(1, since / Math.max(1, RULES.goodsRamp)) + RULES.goodsPerTurn * s.turn;
+};
+
+/** 未来 needHorizon 回合的各项缺口，换算成“还差几座 Lv1 该种建筑” */
+function needs(s       )                                                              {
+  let future = s.pop;
+  for (let t = 0; t < Math.max(RULES.needHorizon, RULES.turnsPerRound); t++) future += popGrowth(s.turn + t, future);
+  const e = economy(s, future);
+  const out                                                              = [];
+  const cardLvl = bundleLevel(s, arrivalValue(s));
+  const add = (key           , gap        , reason        ) => {
+    if (gap <= 0) return;
+    for (const f of pool(s)) {
+      // 换产出的链（伐木场 Lv8 起产煤）：这一级不产就往上找第一个产的等级，直接发那一级
+      // 换产出的链（伐木场 Lv8 起产煤）：这一级不产就看往上第一个产的等级，但还是发卡片等级（玩家自己往上合）
+      const L0 = famLevel(s, f.id, cardLvl);
+      for (let L = L0; L <= levelCap(s); L++) {
+        const v = lv1Row(f.id, L)[key] ?? 0;
+        if (v > 0) { out.push({ fam: f.id, lv1: gap / v, reason, lvl: RULES.stageJump ? L : L0 }); break; }
+      }
+    }
+  };
+  // 住房、粮食、幸福：目标 = 需求 × needMargin（留一点富余）。都够了的话，就补“富余比例最低”的那一项，免得一直发同一种
+  // 富余比例随回合收紧（2026-11-28 Rex：前 10 来回合没压力，后面越来越紧）：从 needMargin 线性降到 needMarginEnd（在 needMarginTurns 小回合时到底）
+  const tt = Math.min(1, s.turn / Math.max(1, RULES.needMarginTurns));
+  const M = RULES.needMarginEnd > 0 ? RULES.needMargin + (RULES.needMarginEnd - RULES.needMargin) * tt : RULES.needMargin;
+  const cats                                        = [
+    ['housing', future, e.housing, '住房'],
+    ['food', e.foodNeed, e.foodProd, '粮食'],
+    ['happy', e.happyNeed - e.happyBuildings, e.happyProd, '幸福'],
+  ];
+  if (e.goodsNeed > 0) cats.push(['goods', e.goodsNeed, e.goodsProd, '生活用品']);
+  for (const [k, dem, sup, why] of cats) add(k, dem * M - sup, why);
+  if (!out.length) {
+    const [k, dem, , why] = cats.reduce((a, b) => (b[2] / Math.max(1, b[1]) < a[2] / Math.max(1, a[1]) ? b : a));
+    add(k, Math.max(1, dem * 0.1), why);
+  }
+  // 补上面这些缺口的建筑自己也要吃原料（祭坛吃木）：按吃得最多的那种算进原料缺口
+  const implied                                  = {};
+  for (const n of out) for (const [k, v] of Object.entries(lv1Row(n.fam, n.lvl))) if ((MATERIALS            ).includes(k) && v  < 0) implied[k          ] = Math.max(implied[k          ] ?? 0, n.lv1 * -v );
+  // 原料：净缺口；库存撑不过 3 回合时按整个缺口算，否则减半
+  for (const k of MATERIALS) {
+    const gap = e.matDemand[k] - e.matProd[k] + (implied[k] ?? 0) - Math.max(0, s.res[k]) / 10;
+    if (gap > 0) add(k, (s.res[k] < gap * 3 ? gap + 1 : gap / 2) * RULES.matNeedMult, `原料·${RES_INFO[k].name}`);
+  }
+  // 村庄中心进入新时代要原料
+  const next = CORE_LEVELS[s.coreLevel + 1];
+  if (next?.cost) for (const [k, v] of Object.entries(next.cost)                      ) if (s.res[k] < v) add(k, Math.max(1, (v - s.res[k]) / (e.settled >= next.settled * (s.coreLevel + 1 >= 3 ? RULES.coreSettledMult : 1) * 0.7 ? 5 : 20)), `升级·${RES_INFO[k].name}`);
+  // 同一种建筑按多个原因合并
+  const m = new Map                                                                   ();
+  for (const n of out) {
+    const o = m.get(n.fam);
+    if (!o || n.lv1 > o.lv1) m.set(n.fam, n);
+  }
+  return [...m.values()].sort((a, b) => b.lv1 - a.lv1);
+}
+
+/** 本回合卡牌价值（几座 Lv1），按这回合的人口增长 */
+function arrivalValue(s       ) {
+  // 这次选卡对应大回合里的第几个小回合：按那时的人口估算增长
+  const k = RULES.turnsPerRound - Math.max(1, s.picksLeft);
+  let pop = s.pop;
+  for (let t = 0; t < k; t++) pop += popGrowth(s.turn + t, pop);
+  return Math.max(RULES.arrivalMin, RULES.arrivalPerPop * popGrowth(s.turn + k, pop) * (s.dda ?? 1));
+}
+/** 价值 V 的卡发几级：保证同种至少 bundleMinCount 座 */
+function bundleLevel(s       , V        ) {
+  let lvl = 1;
+  while (lvl + 1 <= levelCap(s) && V / Math.pow(MERGE.count, lvl) >= RULES.bundleMinCount) lvl++;
+  return lvl;
+}
+
+/** 后面年代建筑种类多了，卡里多发几座（等级不变）。2026-11-27 Rex 提议：× (1 + arrivalPerFamily × (开放的种类 − 开局种类)) */
+const arrivalMore = (s       ) => 1 + RULES.arrivalPerFamily * Math.max(0, pool(s).length - RULES.arrivalBaseFamilies);
+
+function genOffer(s       )         {
+  const r = () => rand(s);
+  const V0 = arrivalValue(s);
+  const minLvl = RULES.oldLevelFillOnly ? Math.min(levelCap(s), RULES.eraCardLevel[s.era] ?? 1) : 1;
+  const lvl = Math.max(minLvl, bundleLevel(s, V0));
+  const V = V0 * arrivalMore(s);
+  const countAt = (fam        , L        ) => Math.max(1, Math.round(V / Math.pow(MERGE.count, L - baseLevel(fam))));
+  /** 旧时代等级只补齐：这种建筑低于 minLvl 的等级里，差几座凑满 3 座就补几座 */
+  const fill = (fam        )         => {
+    const out         = [];
+    // fillRemainders：比这张卡等级低的各级，差几座凑满 3 座就补几座（不管时代）
+    const upTo = RULES.fillRemainders ? lvl : minLvl;
+    for (let L = 1; L < upTo; L++) {
+      const n = s.buildings.filter((b) => !b.core && b.fam === fam && b.lvl === L).length % MERGE.count;
+      if (n > 0) for (let i = n; i < MERGE.count; i++) out.push({ fam, lvl: L });
+    }
+    return out;
+  };
+  const ns = needs(s);
+  const fams = pool(s);
+  // 不选卡模式（2026-11-27 Rex 提议）：随机挑 dealFamilies 种符合条件的建筑，价值平分，直接发（只有一张“卡”，自动拿）
+  if (RULES.dealFamilies > 0) {
+    const w = new Map                (fams.map((f) => [f.id, f.weight ?? 1])); // 固定出现权重（2026-11-28 Rex：不追缺口）
+    const tot = ns.reduce((a, n) => a + n.lv1, 0) || 1;
+    // 追缺口的权重随回合减弱：前期帮玩家补（没压力），后期只按固定比例（玩家自己顾）
+    const nw = RULES.dealNeedWeightEnd >= 0 ? RULES.dealNeedWeight + (RULES.dealNeedWeightEnd - RULES.dealNeedWeight) * Math.min(1, s.turn / Math.max(1, RULES.dealNeedTurns)) : RULES.dealNeedWeight;
+    for (const n of ns) w.set(n.fam, (w.get(n.fam) ?? 0) + (fams.length * nw * n.lv1) / tot);
+    const picked           = [];
+    // 2026-11-28 Rex：地图上出现第一座用电的建筑（Lv9+）、还没有电厂时，这次发牌保证有电厂
+    if (RULES.plantGuarantee && FAMILY.plant && !s.buildings.some((x) => x.fam === 'plant') && !s.warehouse.some((x) => x.fam === 'plant')
+      && s.buildings.some((x) => !x.core && x.fam !== 'plant' && x.lvl >= RULES.powerFromLevel)) { picked.push('plant'); w.set('plant', w.get('plant') ?? 0); }
+    while (picked.length < Math.min(RULES.dealFamilies, w.size)) {
+      const cand = [...w.entries()].filter(([f]) => !picked.includes(f));
+      let x = r() * cand.reduce((a, [, v]) => a + v, 0), k = 0;
+      while (k < cand.length - 1 && (x -= cand[k][1]) > 0) k++;
+      picked.push(cand[k][0]);
+    }
+    const items         = [];
+    for (const fam of picked) {
+      const n = ns.find((x) => x.fam === fam);
+      const L = Math.max(n?.lvl ?? 0, famLevel(s, fam, lvl));
+      const c = Math.max(1, Math.round(V / picked.length / Math.pow(MERGE.count, L - baseLevel(fam))));
+      for (let i = 0; i < c; i++) items.push({ fam, lvl: L });
+    }
+    return [{ kind: 'mixed', items }];
+  }
+  const cards         = [];
+  const used = new Set        ();
+  // 前几张：最大的几个缺口；没缺口就随机
+  for (let i = 0; i < RULES.cardChoices - 1; i++) {
+    const n = ns.find((x) => !used.has(x.fam));
+    const fam = n?.fam ?? fams.filter((f) => !used.has(f.id))[Math.floor(r() * Math.max(1, fams.length - used.size))]?.id ?? fams[0].id;
+    used.add(fam);
+    const f = fill(fam);
+    const L = Math.max(n?.lvl ?? 0, famLevel(s, fam, lvl)), count = countAt(fam, L);
+    if (f.length) cards.push({ kind: 'mixed', items: [...f, ...Array.from({ length: count }, () => ({ fam, lvl: L }))] });
+    else cards.push({ kind: 'bundle', fam, lvl: L, count, reason: n?.reason ?? '随机' });
+  }
+  // 最后一张：按缺口比例混合
+  const items         = [];
+  const w = ns.length ? ns.map((n) => n.lv1) : fams.map(() => 1);
+  const ids = ns.length ? ns.map((n) => n.fam) : fams.map((f) => f.id);
+  const lvOf = ns.length ? ns.map((n) => n.lvl) : fams.map(() => 0);
+  const total = w.reduce((a, b) => a + b, 0);
+  // 按价值发：起始级别高的建筑一座顶好几座
+  for (let left = V; left > 0 || !items.length; ) {
+    let x = r() * total, k = 0;
+    while (k < w.length - 1 && (x -= w[k]) > 0) k++;
+    const L = Math.max(lvOf[k], famLevel(s, ids[k], lvl));
+    items.push({ fam: ids[k], lvl: L });
+    left -= itemValue({ fam: ids[k], lvl: L });
+  }
+  if (minLvl > 1 || RULES.fillRemainders) for (const fam of new Set(items.map((x) => x.fam))) items.unshift(...fill(fam));
+  cards.push({ kind: 'mixed', items });
+  return cards;
+}
+
+function chooseCard(s       , idx        )                {
+  if (!s.offer) return '本回合已经选过了';
+  const c = s.offer[idx];
+  if (!c) return '没有这张卡';
+  s.picksLeft = Math.max(0, s.picksLeft - 1);
+  s.offer = null;
+  const items = cardItems(c).sort((a, b) => b.lvl - a.lvl);
+  (s.lastDeal ??= []).push(...items.map((it) => ({ ...it })));
+  for (const it of items) { s.stats.arrived++; land(s, it); }
+  if (s.picksLeft > 0) s.offer = genOffer(s); // 大回合里还有选卡机会
+  return null;
+}
+
+// ---------- 结算 ----------
+
+const tierMult = (ratio        ) => {
+  let m = RULES.tiers[RULES.tiers.length - 1].mult;
+  for (const t of RULES.tiers) if (ratio >= t.min) { m = t.mult; break; }
+  return m;
+};
+
+/**
+ * 计算一回合的收支（不改状态）。pop 可以传下回合的人口做预测。
+ * 生产顺序：先算不吃原料的建筑，再算吃原料的（同一层按比例分原料，电厂这种既吃又产的先于用电的）。
+ */
+function economy(s       , pop = s.pop)          {
+  const mult = s.mult;
+  const stock = { ...s.res };
+  const matProd = zero(), matDemand = zero(), matUsed = zero();
+  const run                         = {};
+  let foodProd = 0, goodsProd = 0, housing = 0, happyProd = 0, happyBuildings = 0;
+  const isMat = (k        ) => (MATERIALS            ).includes(k);
+  const consumers             = [];
+  for (const b of s.buildings) {
+    const row = rowOfB(b);
+    const ins = Object.entries(row).filter(([k, v]) => isMat(k) && v  < 0);
+    if (ins.length) { consumers.push(b); continue; }
+    run[b.id] = 1;
+    for (const [k, v] of Object.entries(row)                         ) {
+      if (k === 'housing') housing += v;
+      else if (k === 'food') foodProd += v * mult;
+      else if (k === 'goods') goodsProd += v * mult;
+      else if (k === 'happy') { if (v > 0) happyProd += v * mult; else happyBuildings += v; }
+      else if (isMat(k)) { matProd[k          ] += v * mult; stock[k          ] += v * mult; }
+    }
+  }
+  // 分层：产出别人要吃的原料的消费者（电厂）先算
+  const producesInput = (b          ) => Object.entries(rowOfB(b)).some(([k, v]) => isMat(k) && v  > 0);
+  // 用电的产原料建筑（Lv9+ 矿）排在电厂后面；电厂吃的煤不够就先用库存（差一回合）
+  const usesPower = (b          ) => (rowOfB(b).power ?? 0) < 0;
+  const layers = [
+    consumers.filter((b) => producesInput(b) && !usesPower(b)),
+    consumers.filter((b) => producesInput(b) && usesPower(b)),
+    consumers.filter((b) => !producesInput(b)),
+  ];
+  for (const layer of layers) {
+    const dem = zero();
+    for (const b of layer) for (const [k, v] of Object.entries(rowOfB(b))) if (isMat(k) && v  < 0) dem[k          ] += -v ;
+    const ratio                                  = {};
+    for (const k of MATERIALS) if (dem[k] > 0) ratio[k] = Math.min(1, Math.max(0, stock[k]) / dem[k]);
+    for (const b of layer) {
+      const row = rowOfB(b);
+      let r = 1;
+      for (const [k, v] of Object.entries(row)) if (isMat(k) && v  < 0) r = Math.min(r, ratio[k          ] );
+      run[b.id] = r;
+      for (const [k, v] of Object.entries(row)                         ) {
+        if (isMat(k) && v < 0) { matDemand[k          ] += -v; matUsed[k          ] += -v * r; }
+      }
+    }
+    for (const b of layer) {
+      const r = run[b.id];
+      for (const [k, v] of Object.entries(rowOfB(b))                         ) {
+        if (isMat(k) && v < 0) stock[k          ] -= -v * r;
+        else if (isMat(k) && v > 0) { matProd[k          ] += v * r * mult; stock[k          ] += v * r * mult; }
+        else if (k === 'food') foodProd += v * r * mult;
+        else if (k === 'goods') goodsProd += v * r * mult;
+        else if (k === 'happy') { if (v > 0) happyProd += v * r * mult; else happyBuildings += v; }
+        else if (k === 'housing') housing += v;
+      }
+    }
+  }
+  // 2026-11-28 Rex：后期压力越来越大。每人的粮食/住房/幸福/生活用品需求 × needPerLevel^(村庄中心等级 − 1)（住房按“每人要住得更大”算：容量 ÷ 这个数）
+  // needMult：整体再乘一个倍数，从第 needMultFrom 个大回合起用 needMultRamp 个大回合慢慢加满（前期不受影响）
+  const rnd = (s.turn - 1) / RULES.turnsPerRound + 1;
+  const nm = 1 + (RULES.needMult - 1) * Math.max(0, Math.min(1, (rnd - RULES.needMultFrom) / Math.max(1, RULES.needMultRamp)));
+  const sc = Math.pow(RULES.needPerLevel, Math.max(0, s.coreLevel - RULES.needFromLevel)) * nm;
+  // 各项再按 needMix 分开加（让四样东西差不多一起紧）：nm 部分乘上 needMix.x
+  const mx = (k                                        ) => sc * (1 + (nm - 1) * (RULES.needMix[k] ?? 1)) / nm;
+  housing /= mx('housing');
+  const foodNeed = pop * RULES.foodPerPerson * mx('food');
+  const fed = Math.min(pop, foodProd / (RULES.foodPerPerson * mx('food')));
+  const hungry = Math.max(0, pop - fed);
+  const homeless = Math.max(0, pop - housing);
+  const happyNeed = pop * happyPerPerson(s) * mx('happy');
+  const goodsNeed = pop * goodsPerPerson(s) * mx('goods');
+  // 生活用品不够：缺的那部分按“缺几个人的份”扣幸福
+  const goodsShort = goodsNeed > 0 ? Math.max(0, pop * (1 - goodsProd / goodsNeed)) : 0;
+  const happyPenalty = homeless * RULES.homelessPenalty + hungry * RULES.hungerPenalty + goodsShort * RULES.goodsPenalty;
+  const happy = happyProd + happyBuildings - happyNeed - happyPenalty;
+  const happyRatio = RULES.happyPerPop ? happy / Math.max(1, pop) : happy;
+  const settled = Math.floor(Math.min(pop, housing, fed));
+  for (const k of MATERIALS) stock[k] = Math.max(0, Math.round(stock[k] * 100) / 100);
+  stock.food = 0;
+  return { mult, foodProd, foodNeed, hungry, goodsProd, goodsNeed, goodsShort, housing, homeless, happyProd, happyBuildings, happyNeed, happyPenalty, happy, happyRatio, settled, matProd, matDemand, matUsed, run, stockAfter: stock };
+}
+
+/** 村庄中心升级：换大占地；压到的建筑按落地规则挪走（挪不下进仓库） */
+function upgradeCore(s       ) {
+  const c = core(s);
+  const lvl = s.coreLevel + 1;
+  const [w0, h0] = footprint(lvl);
+  const shapes = w0 === h0 ? [[w0, h0]] : [[w0, h0], [h0, w0]];
+  const bd = ownedBounds(s);
+  const occ = occupancy(s);
+  let best              = null, bestKey                  = null;
+  for (const [w, h] of shapes)
+    for (let y = bd.y0; y <= bd.y0 + bd.h - h; y++)
+      for (let x = bd.x0; x <= bd.x0 + bd.w - w; x++) {
+        let ok = true, blocked = 0;
+        for (let yy = y; yy < y + h && ok; yy++)
+          for (let xx = x; xx < x + w; xx++) {
+            if (!cellOwned(s, xx, yy)) { ok = false; break; }
+            const id = occ[yy * s.size + xx];
+            if (id && id !== c.id) blocked++;
+          }
+        if (!ok) continue;
+        const sp = { x, y, w, h };
+        const key = [blocked, rectDist(sp, c), Math.abs(x - c.x) + Math.abs(y - c.y)];
+        if (!bestKey || lexLess(key, bestKey)) { best = sp; bestKey = key; }
+      }
+  if (!best) return false;
+  const sp = best;
+  const over = (b      ) => b.x < sp.x + sp.w && sp.x < b.x + b.w && b.y < sp.y + sp.h && sp.y < b.y + b.h;
+  const pushed = s.buildings.filter((b) => b !== c && over(b));
+  s.buildings = s.buildings.filter((b) => !pushed.includes(b));
+  Object.assign(c, sp, { lvl });
+  s.coreLevel = lvl;
+  const prevEra = s.era;
+  s.era = CORE_LEVELS[lvl].era;
+  if (s.era > prevEra) s.eraTurn = s.turn;
+  if (s.era >= RULES.goodsFromEra && s.goodsStart == null) s.goodsStart = s.turn;
+  s.stats.coreTurn[lvl] = s.turn;
+  s.log.unshift(`第 ${s.turn} 回合：村庄中心升级为 ${CORE_LEVELS[lvl].name}${s.era > prevEra ? `，进入${ERAS[s.era].name}` : ''}${pushed.length ? `，挪开 ${pushed.length} 座建筑` : ''}`);
+  for (const b of pushed.sort((a, b) => b.lvl - a.lvl)) land(s, { fam: b.fam, lvl: b.lvl });
+  mergeAll(s);
+  return true;
+}
+
+
+
+/** 结束回合：没选卡自动选第一张；结算；村庄中心检查升级；人口增长；发下一回合的行动力、仓库落地、新卡 */
+/** 结束（大）回合：没选完的卡自动选第一张；连续结算 turnsPerRound 个小回合；然后一次发下一个大回合的行动力和卡 */
+function endTurn(s       )             {
+  while (s.offer) chooseCard(s, 0);
+  if (RULES.lives > 0 && !s.over) loseLifeIfRed(s);
+  let rep                    = null;
+  for (let i = 0; i < RULES.turnsPerRound && !s.over; i++) rep = resolveSmallTurn(s);
+  const keep = Math.min(s.ap, RULES.apCarryMax);
+  s.stats.apWasted += s.ap - keep;
+  const base = apPerTurn(s) * RULES.turnsPerRound;
+  s.ap = keep + base;
+  s.stats.apBase += base;
+  releaseWarehouse(s);
+  if (!s.over) autoFillLow(s);
+  s.picksLeft = s.over ? 0 : RULES.turnsPerRound;
+  s.lastDeal = [];
+  s.offer = s.over ? null : genOffer(s);
+  if (RULES.autoDeal) while (s.offer) chooseCard(s, 0); // 2026-11-28 Rex：每个大回合开始自动发，不用手动领
+  s.log = s.log.slice(0, 80);
+  return rep ;
+}
+
+/**
+ * 各项资源的红黄绿（2026-11-28 Rex）：供给 ÷ 需求 ≥ 1.1 绿，≥ 1 黄，< 1 红。
+ * 原料的供给 = 本回合产出 + 库存 ÷ 3（库存还能撑几回合也算一点）。没有需求的不算。
+ */
+
+function resourceLights(s       , e = economy(s))                        {
+  const out                        = {};
+  for (const [k, r] of Object.entries(resourceRatios(s, e))) out[k] = r >= RULES.lightGreen ? 'g' : r >= 1 ? 'y' : 'r';
+  return out;
+}
+/** 各项资源的供给、需求（原料另给本回合产出和库存）。没有需求的不列 */
+
+function resourceSupply(s       , e = economy(s))                               {
+  const out                               = {};
+  const put = (k        , sd              ) => { if (sd.dem > 1e-6) out[k] = sd; };
+  put('housing', { sup: e.housing, dem: s.pop });
+  put('food', { sup: e.foodProd, dem: e.foodNeed });
+  put('happy', { sup: e.happyProd + e.happyBuildings, dem: e.happyNeed });
+  put('goods', { sup: e.goodsProd, dem: e.goodsNeed });
+  for (const k of MATERIALS) put(k, { sup: e.matProd[k] + s.res[k] / 3, dem: e.matDemand[k], prod: e.matProd[k], stock: s.res[k] });
+  return out;
+}
+/** 各项资源的 供给 ÷ 需求（同上） */
+function resourceRatios(s       , e = economy(s))                         {
+  const out                         = {};
+  for (const [k, v] of Object.entries(resourceSupply(s, e))) out[k] = v.sup / v.dem;
+  return out;
+}
+
+/** 三条命（2026-12-03 Rex）：大回合结束时有红灯就扣 1 条命，扣完 Game Over。返回红了哪几项 */
+function redResources(s       , e = economy(s))           {
+  return Object.entries(resourceLights(s, e)).filter(([, v]) => v === 'r').map(([k]) => k);
+}
+function loseLifeIfRed(s       ) {
+  s.lives ??= RULES.lives;
+  const reds = redResources(s);
+  if (!reds.length) return;
+  s.lives--;
+  const st = s.stats                                                                  ;
+  (st.livesLost ??= []).push({ round: Math.floor((s.turn - 1) / RULES.turnsPerRound) + 1, reds });
+  const nm = (k        ) => ({ housing: '住房', food: '粮食', happy: '幸福', goods: '生活用品' }                          )[k] ?? RES_INFO[k          ]?.name ?? k;
+  s.log.unshift(`第 ${Math.floor((s.turn - 1) / RULES.turnsPerRound) + 1} 大回合：${reds.map(nm).join('、')} 红灯，扣 1 条命，还剩 ${s.lives}`);
+  if (s.lives <= 0) { s.over = true; s.log.unshift('三条命用完，Game Over'); }
+}
+
+/** 一个小回合的结算：生产、幸福、失败线、村庄中心升级、人口增长 */
+function resolveSmallTurn(s       )             {
+  const e = economy(s);
+  for (const k of MATERIALS) s.res[k] = e.stockAfter[k];
+  s.happy = e.happy;
+  s.mult = tierMult(e.happyRatio);
+  // 缺口统计
+  const g = s.stats.gapTurns;
+  if (e.homeless > 0) g.housing = (g.housing ?? 0) + 1;
+  if (e.hungry > 0) g.food = (g.food ?? 0) + 1;
+  if (e.goodsShort > 0) g.goods = (g.goods ?? 0) + 1;
+  if (e.happyProd + e.happyBuildings < e.happyNeed) g.happy = (g.happy ?? 0) + 1;
+  for (const k of MATERIALS) if (e.matDemand[k] > 0 && e.matUsed[k] < e.matDemand[k] - 1e-6) g[k] = (g[k] ?? 0) + 1;
+  {
+    const lc = ((s.stats                                                                 ).lights ??= {});
+    const L = resourceLights(s, e);
+    for (const [k, v] of Object.entries(L)) { const c = (lc[k] ??= { g: 0, y: 0, r: 0 }); c[v]++; }
+    // 只看本回合产出、不算库存的灯（调参用）
+    const lp = ((s.stats                                                                     ).lightsProd ??= {});
+    if (e.matDemand.power > 1e-6 && e.matProd.power + s.res.power < e.matDemand.power) { const st = s.stats                                                        ; st.pwRed = (st.pwRed ?? 0) + 1; if (e.matProd.power < 1e-6) st.pwRedNoPlant = (st.pwRedNoPlant ?? 0) + 1; }
+    for (const k of MATERIALS) if (e.matDemand[k] > 1e-6) { const r = e.matProd[k] / e.matDemand[k]; const v        = r >= RULES.lightGreen ? 'g' : r >= 1 ? 'y' : 'r'; const c = (lp[k] ??= { g: 0, y: 0, r: 0 }); c[v]++; }
+    // 压力曲线：按大回合分段，记“有黄（或更差）/ 有红 / 两项以上红”的回合数
+    const reds = Object.values(L).filter((v) => v === 'r').length, ys = Object.values(L).filter((v) => v !== 'g').length;
+    // 2026-11-28 Rex：后台偷偷调难度。从第 ddaFromRound 个大回合起：全绿就慢慢少发，两项以上红就多发，一项红/有黄不动
+    if (RULES.ddaStep > 0 && (s.turn - 1) / RULES.turnsPerRound + 1 >= RULES.ddaFromRound) {
+      const d0 = s.dda ?? 1;
+      const d = reds >= 2 ? d0 + RULES.ddaStep * 3 : !ys ? d0 - RULES.ddaStep : reds ? d0 + RULES.ddaStep : d0;
+      s.dda = Math.max(RULES.ddaMin, Math.min(RULES.ddaMax, d));
+      const dd = ((s.stats                                 ).dda ??= []);
+      dd.push(s.dda);
+    }
+    const round = Math.floor((s.turn - 1) / RULES.turnsPerRound) + 1;
+    const ph = round <= 10 ? 'a' : round <= 30 ? 'b' : round <= 60 ? 'c' : 'd';
+    const pr = ((s.stats                                                      ).pressure ??= {});
+    const row = (pr[ph] ??= [0, 0, 0, 0]);
+    row[0]++; if (ys) row[1]++; if (reds) row[2]++; if (reds >= 2) row[3]++;
+    // 每个大回合各资源的最低 供给÷需求（调参用）
+    const rr = ((s.stats                                                    ).ratios ??= []);
+    const cur = (rr[round] ??= {});
+    for (const [k, v] of Object.entries(resourceRatios(s, e))) cur[k] = Math.min(cur[k] ?? Infinity, v);
+  }
+  // 失败线（三条命开着时不用）
+  if (e.happyRatio < RULES.failLine) { s.danger++; s.stats.dangerTurns++; } else s.danger = 0;
+  if (RULES.lives <= 0 && s.danger >= RULES.failTurns) {
+    s.over = true;
+    s.log.unshift(`第 ${s.turn} 回合：幸福度连续 ${s.danger} 回合低于失败线，Game Over`);
+  }
+  // 村庄中心：安居人口够了、原料够了就自动升级
+  let coreUp = false;
+  const next = CORE_LEVELS[s.coreLevel + 1];
+  if (!RULES.manualCoreUp && !s.over && next && e.settled >= next.settled * (s.coreLevel + 1 >= 3 ? RULES.coreSettledMult : 1)) {
+    const cost = next.cost ?? {};
+    if ((Object.entries(cost)                      ).every(([k, v]) => s.res[k] >= v)) {
+      for (const [k, v] of Object.entries(cost)                      ) s.res[k] -= v;
+      coreUp = upgradeCore(s);
+    }
+  }
+  const growth = popGrowth(s.turn, s.pop);
+  s.pop += growth;
+  s.turn++;
+  return { econ: e, growth, coreUp, over: s.over };
+}
+
+// ---------- 开局 ----------
+
+
+
+                                                               
+
+
+
+function newGame(opts              = {})        {
+  const seed = opts.seed ?? Date.now();
+  const plot = RULES.plotSize, wp = RULES.worldPlots, size = plot * wp;
+  const mid = Math.floor(wp / 2);
+  const owned = Array.from({ length: wp * wp }, () => false);
+  owned[mid * wp + mid] = true;
+  const s        = {
+    seed, plot, wp, size, owned,
+    turn: 1,
+    pop: RULES.startPop,
+    res: { ...zero(), ...RULES.startRes }                          ,
+    buildings: [], nextId: 1,
+    coreLevel: 1, era: 1, eraTurn: 1,
+    ap: 0, warehouse: [], offer: null, picksLeft: RULES.turnsPerRound, lastPlaced: null,
+    mult: 1, happy: 0, danger: 0, lives: RULES.lives, over: false, log: [],
+    stats: { apBase: 0, apRefund: 0, apSell: 0, apMove: 0, apPlot: 0, apWasted: 0, merges: 0, landingMerges: 0, combos: 0, arrived: 0, toWarehouse: 0, lost: 0, sold: 0, plotsBought: 0, gapTurns: {}, dangerTurns: 0, coreTurn: [], lvTurn: [] },
+    rs: seed >>> 0,
+  };
+  const c0 = Math.floor(plot / 2) - 1;
+  s.buildings.push({ id: s.nextId++, fam: 'core', lvl: 1, core: true, x: mid * plot + c0, y: mid * plot + c0, w: 1, h: 1 });
+  s.stats.coreTurn[1] = 1;
+  const items         = RULES.startBuildings.map((fam) => ({ fam, lvl: 1 }));
+  for (const it of opts.loadout ?? []) items.push({ fam: it.fam, lvl: Math.max(1, Math.min(it.lvl, s.coreLevel - META_SHOP.maxLevelBelowCore)) });
+  for (const it of items) land(s, it);
+  s.lastPlaced = null;
+  s.ap = apPerTurn(s) * RULES.turnsPerRound;
+  s.stats.apBase += s.ap;
+  s.offer = genOffer(s);
+  if (RULES.autoDeal) while (s.offer) chooseCard(s, 0);
+  s.log.unshift('部落在一块土地上点燃了村庄中心。');
+  return s;
+}
+
+/** 手动升级（2026-11-28 Rex）：条件满足时提示玩家按一下。返回 null = 可以升；否则是还差什么 */
+function coreUpgradeBlock(s       )                {
+  const next = CORE_LEVELS[s.coreLevel + 1];
+  if (s.over || !next) return '已经是最高级';
+  const need = next.settled * (s.coreLevel + 1 >= 3 ? RULES.coreSettledMult : 1);
+  const st = economy(s).settled;
+  if (st < need) return `安居人口 ${Math.floor(st)}/${need}`;
+  const lack = (Object.entries(next.cost ?? {})                      ).filter(([k, v]) => s.res[k] < v).map(([k, v]) => `${RES_INFO[k].name} ${Math.floor(s.res[k])}/${v}`);
+  return lack.length ? `还差 ${lack.join('、')}` : null;
+}
+/** 玩家按下升级：扣原料、升级（升级里会把之前因为等级上限没合的组一次合掉） */
+function pressCoreUpgrade(s       )                {
+  const why = coreUpgradeBlock(s);
+  if (why) return why;
+  for (const [k, v] of Object.entries(CORE_LEVELS[s.coreLevel + 1].cost ?? {})                      ) s.res[k] -= v;
+  upgradeCore(s);
+  return null;
+}
+
+const cloneState = (s       )        => structuredClone(s);
+
+{ FAMILY };
+
+FAMILY.water={name:'水利',names:['水井','蓄水池','灌溉渠'],row:{},start:1,era:1}
+RULES.overCapMax=0
+const origin=Math.floor(RULES.worldPlots/2)*8
+const dry=[100,100,80,60,40,30,20,20]
+const phases=['选址','地基','仓楼','满仓']
+function shipment(s,t=s.turn){
+ const code=(s.wonder?['flq','llq','ffl','lqq','ffl','flq','llq','ffl','flq','flq']:
+ ['fw','ff','fw','ff','fw','ff','fw','ff'])[t-1]||''
+ return [...code].map(c=>({f:'field',w:'water',l:'lumber',q:'quarry'})[c])
+}
+function start(wonder,seed){
+ const s=newGame({seed})
+ s.buildings=s.buildings.slice(0,1)
+ Object.assign(s,{wonder,rs:seed,ap:3,wood:0,rock:0,grain:0,stage:0,result:'',limit:wonder?10:8,lastPlaced:null,warehouse:[]})
+ const put=(fam,x,y)=>s.buildings.push({fam,x:x+origin,y:y+origin,w:1,h:1,id:s.nextId++,lvl:1})
+ for(const [x,y] of [[1,1],[6,1],[1,6],[6,6]])put('field',x,y)
+ if(wonder){
+ for(const [x,y] of [[2,2],[5,2],[2,5],[5,5]]) put('lumber',x,y)
+ for(const [x,y] of [[0,4],[4,0],[7,4],[4,7]]) put('quarry',x,y)
+ }else {put('water',1,2);put('water',5,5)}
+ deliver(s)
+ return s
+}
+function deliver(s){
+ for(const fam of shipment(s))land(s,{fam,lvl:1})
+}
+function irrigated(s,b){
+ return b.fam==='field'&&s.buildings.some(w=>w.fam==='water'&&rectDist(w,b)<=w.lvl)
+}
+function income(s){
+ let food=0,wood=0,rock=0,wet=0
+ const rain=s.wonder?100:dry[s.turn-1]
+ for(const b of s.buildings){
+ const p=3.6**(b.lvl-1)
+ if(b.fam==='field'){
+ const ok=irrigated(s,b)
+ wet+=+ok
+ food+=4*p*(ok?1:rain/100)
+ }
+ if(b.fam==='quarry')rock+=p
+ if(b.fam==='lumber')wood+=p
+ }
+ return {food:Math.floor(food+1e-6),wood:Math.floor(wood),rock:Math.floor(rock),need:s.wonder?18:12+8*s.turn,wet,rain}
+}
+function sites(s){
+ const out=[]
+ if(!s.wonder||s.stage||s.wood<30||s.rock<24)return out
+ const grid=occupancy(s)
+ for(let y=origin;y<=origin+5;y++)for(let x=origin;x<=origin+5;x++)
+ if(fits(s,x,y,3,3,new Set(),grid))out.push({x,y})
+ return out
+}
+function build(s,x,y){
+ if(s.result||!sites(s).some(p=>p.x===x&&p.y===y))return false
+ s.buildings.push({id:s.nextId++,fam:'granary',lvl:1,x,y,w:3,h:3,core:true})
+ s.stage=1
+ return true
+}
+function advance(s){
+ if(s.result)return
+ const a=income(s)
+ s.wood+=a.wood;s.rock+=a.rock
+ if(a.food<a.need)s.lives--
+ else if(s.stage>=2)s.grain+=a.food-a.need
+ if(!s.lives)s.result='粮食短缺三次，村落解散'
+ else if(s.wonder){
+ if(s.stage===1&&s.wood>=70&&s.rock>=54){s.stage=2;s.wood-=70;s.rock-=54}
+ if(s.stage===2&&s.grain>=90){s.stage=3;s.result='大粮仓落成，谷物满仓！'}
+ if(!s.result&&s.turn===s.limit)s.result=['未能留出 3×3 仓址','木石不足，仓楼未完工','入冬了，仓粮不足'][s.stage]
+ }else if(s.turn===s.limit)s.result='雨季到来，村落幸存！'
+ if(!s.result){s.turn++;s.ap=3;deliver(s)}
+}
+
+const townNames={field:'田地',water:'水利',house:'住房',market:'集市',park:'园林',shop:'工坊',lumber:'伐木场',quarry:'采石场',core:'村庄'}
+const links={water:['field'],market:['house'],park:['house'],shop:['lumber','quarry']}
+const goalValues=[50,78,60]
+const cycle=[
+ ['field','field','water','house'],
+ ['lumber','lumber','shop','market'],
+ ['house','house','park','field'],
+ ['quarry','quarry','shop','water']
+]
+const waves=[...cycle,...cycle]
+for(const [id,name] of Object.entries(townNames)) FAMILY[id]??={name,row:{},start:1,era:1}
+function townStart(seed=1,project=false){
+ const s=start(false,seed)
+ s.buildings=s.buildings.slice(0,1)
+ Object.assign(s,{ap:4,limit:8,rs:seed,lastPlaced:null,streak:0,records:[]})
+ const rows=['f..h..l.','.m...q.w','..l.f.h.','p....s..','.h.q..f.','..s..l.m','w.f..p.q','.q.l..h.']
+ const keys={w:'water',m:'market',s:'shop',p:'park',h:'house',l:'lumber',f:'field',q:'quarry'}
+ rows.forEach((r,y)=>[...r].forEach((v,x)=>{
+ // Free two cells in the wonder scenario so all deliveries fit without merging.
+ if(project&&((x===3&&y===7)||(x===7&&y===6)))return
+ if(keys[v])s.buildings.push({fam:keys[v],lvl:1,id:s.nextId++,x:x+origin,y:y+origin,w:1,h:1})
+ }))
+ townDrop(s)
+ return s
+}
+function townDrop(s){
+ s.fresh=[]
+ for(const fam of waves[s.turn-1]){
+ const id=s.nextId
+ land(s,{fam,lvl:1})
+ s.fresh.push(...s.buildings.filter(b=>b.id>=id).map(b=>b.id))
+ }
+}
+function supplies(a,b){return links[a.fam]?.includes(b.fam)&&rectDist(a,b)===1}
+function strength(fam,lvl){
+ return (fam==='market'||fam==='park'?[0,5,15,40,90,175]:[0,10,30,80,180,350])[lvl]
+}
+function townReport(s){
+ let food=0,mat=0,happy=0,homes=0
+ const outputs={},effects={},sources=s.buildings.filter(b=>links[b.fam])
+ for(const b of s.buildings){
+ if(b.core||links[b.fam])continue
+ const boosts=effects[b.id]={}
+ for(const a of sources)if(supplies(a,b))
+ boosts[a.fam]=(boosts[a.fam]||0)+strength(a.fam,a.lvl)
+ const units=3**(b.lvl-1)
+ if(b.fam==='house'){
+ homes+=units
+ outputs[b.id]=40+(boosts.market||0)+(boosts.park||0)
+ happy+=units*outputs[b.id]
+ }else{
+ const grain=b.fam==='field'
+ outputs[b.id]=[0,2,15,60][b.lvl]*(1+(boosts[grain?'water':'shop']||0)/100)
+ if(grain)food+=outputs[b.id]
+ else mat+=outputs[b.id]
+ }
+ }
+ const comfort=happy/homes
+ const previous=s.records?.at(-1)?.[2]??70
+ const values=[Math.round(food*100)/100,Math.round(mat*100)/100,Math.floor((comfort+previous)/2+1e-7)]
+ return {values,comfort,previous,effects,outputs,ready:values.every((n,i)=>n>=goalValues[i])}
+}
+function townEnd(s){
+ if(s.result)return
+ const a=townReport(s)
+ s.records.push(a.values)
+ s.streak=a.ready?s.streak+1:0
+ if(s.streak===2)s.result='安居乐业！河谷大粮仓正式落成。'
+ else if(s.turn===s.limit)s.result='期限已到，未能连续两轮达标。'
+ else {s.turn++;s.ap=4;townDrop(s)}
+}
+// Preview only legal actions. Avoid recommending a move which breaks a met target.
+function townOptions(s,only=null,rotateOnly=false){
+ const before=townReport(s),grid=occupancy(s),options=[]
+ for(const b of s.buildings){
+ if(b.core||moveCost(b)>s.ap||(only&&b.id!==only))continue
+ const rotations=only?[rotateOnly]:b.w===b.h?[false]:[false,true]
+ for(const rot of rotations){
+ const w=rot?b.h:b.w,h=rot?b.w:b.h
+ for(let y=origin;y<=origin+8-h;y++)for(let x=origin;x<=origin+8-w;x++){
+ if(grid[y*s.size+x]&&!(rot&&x===b.x&&y===b.y))continue
+ const copy=previewClone(s),r=move(copy,b.id,x,y,rot)
+ if(r.err)continue
+ const next=townReport(copy)
+ const diff=next.values.map((n,i)=>n-before.values[i])
+ const progress=next.values.reduce((v,n,i)=>v+(Math.min(n,goalValues[i])-Math.min(before.values[i],goalValues[i]))/goalValues[i],0)
+ const merge=r.merges.length>0
+ const gain=diff.some(v=>v>0)
+ const same=copy.buildings.filter(c=>c.fam===b.fam&&c.lvl===b.lvl&&c.id!==b.id)
+ const pair=!gain&&!merge&&same.length>=2&&same.some(c=>touching(c,byId(copy,b.id)))&&!same.some(c=>touching(c,b))
+ if(merge||gain||pair){
+ const score=(progress+(merge?.045:pair?.003:0)+diff.reduce((v,n)=>v+n,0)*.0001)/moveCost(b)
+ options.push({id:b.id,x,y,rot,merge,gain,pair,score})
+ }
+ }
+ }
+ }
+ return options.sort((a,b)=>b.score-a.score)
+}
+
+// Four deliveries per round and a fixed 3×3 site fit on the 8×8 board.
+const projectRules={cost:165,food:18,target:90,morale:56,finish:58}
+const projectStages=['勘选仓址','夯土地基','架设仓楼','开仓收粮','五谷丰登']
+townNames.granary='大粮仓'
+function projectStart(seed){
+ const s=townStart(seed,true)
+ return Object.assign(s,{project:true,work:0,stage:0,grain:0})
+}
+function siteChoices(s){
+ if(s.stage||s.result)return []
+ const out=[]
+ for(let y=origin;y<=origin+5;y++)for(let x=origin;x<=origin+5;x++){
+ const rect={x,y,w:3,h:3}
+ const blockers=s.buildings.filter(b=>!rectDist(b,rect))
+ if(!blockers.some(b=>b.core))out.push({...rect,cost:blockers.reduce((n,b)=>n+moveCost(b),0)})
+ }
+ return out.sort((a,b)=>a.cost-b.cost)
+}
+function reserveSite(s,x,y){
+ if(!siteChoices(s).some(p=>p.x===x&&p.y===y&&!p.cost))return false
+ s.buildings.push({x,y,w:3,h:3,core:true,id:s.nextId++,fam:'granary',lvl:1})
+ s.stage=1
+ return true
+}
+function projectForecast(s,a=townReport(s)){
+ const [food,materials,happy]=a.values
+ const {cost,target,morale,finish}=projectRules
+ const rate=happy>=morale?1:0.5
+ const work=s.stage?Math.min(cost,Math.round((s.work+materials*rate)*100)/100):0
+ const grain=s.stage>=3?Math.min(target,Math.round((s.grain+Math.max(0,food-projectRules.food))*100)/100):0
+ const win=grain>=target&&happy>=finish&&food>=projectRules.food
+ const stage=win?4:work>=cost?3:work>=cost/3?2:s.stage?1:0
+ return {rate,work,grain,stage,win}
+}
+function projectEnd(s){
+ if(s.result)return
+ const a=townReport(s)
+ const {work,grain,stage,win}=projectForecast(s,a)
+ s.records.push(a.values)
+ Object.assign(s,{work,grain,stage})
+ if(win)s.result='五谷丰登！大粮仓已满，居民安度寒冬。'
+ else if(s.turn===s.limit)s.result='冬天到了。'+(!stage?'尚未选址。':stage<3?'仓楼尚未完工。':grain<projectRules.target?'余粮不足。':'居民口粮或幸福度未达标。')
+ else {s.turn++;s.ap=4;townDrop(s)}
+}
+
+const projectMode=true;
+const $=id=>document.getElementById(id)
+const glyph={house:'🏠',core:'🏛️',water:'💧',park:'🌳',market:'⛺',shop:'⚒️',field:'🌾',lumber:'🪵',quarry:'⛰️'}
+const colors={house:'#f3c5a8',core:'#c5c2dc',water:'#9fdbe7',park:'#a9d9b3',market:'#ebb7c8',shop:'#f8cc81',field:'#d8e9a5',lumber:'#dfbf98',quarry:'#c1d1df'}
+const titles=['🌾 粮食','🧱 建材','❤ 本轮幸福']
+function badge(b,report){
+ if(b.core)return ''
+ const icon=({water:'🌾',field:'🌾',shop:'🧱',lumber:'🧱',quarry:'🧱'})[b.fam]||'❤'
+ const amount=links[b.fam]?'+'+strength(b.fam,b.lvl)+(icon==='❤'?'':'%'):Number(report.outputs[b.id].toFixed(2))
+ return icon+amount
+}
+let planned=null,plot=null,city,selected,turning,pending,stack=[],message=''
+function clear(){plot=null;selected=null;turning=false;pending=null;message=''}
+function begin(seed){city=projectMode?projectStart(seed):townStart(seed);stack=[];clear();planned=null;if(projectMode)plot=siteChoices(city)[0];paint()}
+function breakdown(s,b){
+ const providers=s.buildings.filter(a=>supplies(a,b))
+ if(!providers.length)return '暂无加成'
+ const unit=b.fam==='house'?' 点':'%'
+ const parts=providers.map(a=>townNames[a.fam]+' Lv'+a.lvl+' +'+strength(a.fam,a.lvl)+unit)
+ return parts.join('　')+'　合计 +'+providers.reduce((n,a)=>n+strength(a.fam,a.lvl),0)+unit
+}
+function effectText(b){
+ const n=strength(b.fam,b.lvl)
+ return links[b.fam].map(k=>townNames[k]).join('、')+(['park','market'].includes(b.fam)?' 幸福 +'+n:' 增产 '+n+'%')
+}
+function plan(x,y){
+ const copy=structuredClone(city)
+ const r=move(copy,selected,x,y,turning)
+ pending=r.err?null:{x,y,copy,r,report:townReport(copy)}
+ message=r.err||''
+ paint()
+}
+function choose(b,x,y){
+ if(city.result)return
+ if(plot){
+ const proposal=siteChoices(city).find(p=>p.x===x&&p.y===y)
+ if(proposal){plot=proposal;message='';paint();return}
+ message='选左上角，向右下留出 3×3，不能覆盖村庄。';paint();return
+ }
+ if(b){
+ if(b.id===selected&&turning){plan(x,y);return}
+ const cancel=b.id===selected
+ clear()
+ if(b.core)message='村庄固定，不能移动。'
+ else if(!cancel)selected=b.id
+ paint()
+ }else if(selected)plan(x,y)
+ else{message='先选一座建筑。';paint()}
+}
+function paint(){
+ const s=city,report=townReport(s),pick=byId(s,selected),map=$('board')
+ $('status').innerHTML=`<b>第 ${s.turn} / 8 回合　·　行动 ${s.ap}</b><span>连续达标 ${s.streak} / 2</span>`
+ if(projectMode)$('status').innerHTML=`<b>第 ${s.turn} / 8 回合　·　行动 ${s.ap}</b><span>大粮仓　${projectStages[s.stage]}</span>`
+ const options=pick&&!pending?townOptions(s,selected,turning):[]
+ map.replaceChildren()
+ for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+ const x=origin+i,y=origin+j,p={x,y,w:1,h:1}
+ const b=s.buildings.find(c=>!rectDist(c,p))
+ if(b&&(b.x!==x||b.y!==y))continue
+ const t=document.createElement('button')
+ t.style.gridArea=`${j+1} / ${i+1} / span ${b?.h||1} / span ${b?.w||1}`
+ const focus=pending?(byId(pending.copy,pick.id)||pending.copy.buildings.find(c=>c.fam===pick.fam&&c.id>=s.nextId)):pick
+ const survivor=b&&(pending?byId(pending.copy,b.id):b)
+ const hit=survivor&&focus&&(supplies(focus,survivor)||supplies(survivor,focus))
+ const zone=focus&&links[focus.fam]&&rectDist(focus,b||p)===1
+ const dest=pending&&{x:pending.x,y:pending.y,w:turning?pick.h:pick.w,h:turning?pick.w:pick.h}
+ t.className=[b?'tile':'vacant',b&&s.fresh.includes(b.id)?'new':'',dest&&!rectDist(dest,b||p)?'target':b&&b===pick?'chosen':hit?'hit':zone?'zone':pick&&b?'dim':''].join(' ')
+ const option=options.find(v=>v.x===x&&v.y===y)
+ if(!b&&option){
+ t.textContent=option.merge?'合':option.gain?'↑':'凑对'
+ if(option.merge)t.className+=' combo'
+ }
+ if(b){
+ if(pick&&b!==pick&&b.fam===pick.fam&&b.lvl===pick.lvl)t.className+=' mate'
+ t.style.backgroundColor=colors[b.fam]
+ const count=Object.keys(report.effects[b.id]||{}).length
+ t.innerHTML=`<i>${glyph[b.fam]}</i>${townNames[b.fam]}${b.core?'':'<sup>'+b.lvl+'</sup>'}${b.core?'':'<span class="out '+(count?'boost':'')+'">'+badge(b,report)+'</span>'}`
+ t.title=townNames[b.fam]+' '+badge(b,report)+(links[b.fam]?' · '+effectText(b):'')
+ }else t.title='空地 '+(i+1)+','+(j+1)
+ if(b?.fam==='granary'){
+ t.className='landmark'
+ t.innerHTML='<i>'+['','🚧','🏗️','🏛️','🌾'][s.stage]+'</i>'+projectStages[s.stage]+'<small>'+s.grain+' / '+projectRules.target+' 粮</small>'
+ }
+ const mark=plot||(!s.stage&&planned)
+ if(mark&&!pick&&!rectDist(mark,b||p))t.className+=b?' blocker':' plot'
+ t.onclick=()=>choose(b,x,y)
+ map.append(t)
+ }
+ const forecast=pending?.report||report
+ const delta=forecast.values.map((v,i)=>Number((v-report.values[i]).toFixed(2)))
+ const changes=delta.map((v,i)=>v?`<b class="${v>0?'positive':'negative'}">${titles[i]} ${v>0?'+':''}${v}</b>`:'').join('')
+ if(projectMode)showProject(s,forecast)
+ else $('metrics').innerHTML='<h2>迎接定居者</h2><p>8 回合内，连续两轮让三项同时达标。</p><br>'+titles.map((name,i)=>{
+ const n=forecast.values[i],goal=goalValues[i]
+ return `<div class="row"><b>${name}</b><b>${pending?report.values[i]+' → ':''}${n} / ${goal} ${n>=goal?'✓':''}</b></div><div class="bar"><div class="${n>=goal?'full':''}" style="width:${Math.min(100,n/goal*100)}%"></div></div>`
+ }).join('')+(s.result?'<div id="result">'+s.result+'</div>':pending?'预览中，确认后生效。':report.ready?'<b class="positive">本轮已达标，可以结算。</b>':'还差 '+titles.filter((_,i)=>report.values[i]<goalValues[i]).join('、'))
+ $('metrics').innerHTML+='<p class="sub">'+(s.turn===1?'初始幸福 ':'上轮幸福 ')+forecast.previous+' 与当前居住评分 '+Number(forecast.comfort.toFixed(2))+' 各占一半。只在回合结束时结算。</p>'
+ $('rules').innerHTML=Object.keys(links).map(k=>{
+ const n=Object.values(forecast.effects).filter(e=>e[k]).length
+ const all=(pending?.copy||s).buildings.filter(b=>links[k].includes(b.fam)).length
+ return `<div class="rule"><span>${glyph[k]} ${townNames[k]} ${badge({fam:k,lvl:1})} → ${links[k].map(t=>townNames[t]).join('、')}</span><strong>${n} / ${all} 座</strong></div>`
+ }).join('')
+ $('incoming').innerHTML=s.result?'本局合并 '+(s.stats.merges+s.stats.landingMerges)+' 次':s.turn===8?'最后一轮，结算前可撤销。':'<b>下轮新增</b>　'+(waves[s.turn].map(f=>townNames[f]).join('、')||'无需接收新建筑')
+ let tip='产量 Lv1 ＝ 2，Lv2 ＝ 15，Lv3 ＝ 60。三合一基础净增 9 或 15。<br>🌾 粮食　🧱 建材　❤ 住户评分（影响结算幸福）'
+ if(pick){
+ const effects=breakdown(s,pick)
+ tip=`<b>${townNames[pick.fam]} Lv${pick.lvl}</b>移动需 ${moveCost(pick)} 点　${turning?'旋转中，可点自身原地旋转':''}<br>`+(links[pick.fam]?'紧邻一圈 · '+effectText(pick)+' · 覆盖 '+s.buildings.filter(c=>supplies(pick,c)).length+' 座':effects||'暂无加成')
+ }
+ if(pick&&!pending){
+ tip+='<br>绿框有加成关系，紫框同类同级。合 = 可合并，↑ = 有指标提高。'
+ if(moveCost(pick)>s.ap)tip+=' 行动不足。'
+ }
+ if(pending)tip='<b>'+townNames[pick.fam]+' → 第 '+(pending.y-origin+1)+' 行第 '+(pending.x-origin+1)+' 列</b>'+(pending.r.merges.map(r=>'合成 '+townNames[r.fam]+' Lv'+r.to).join('、')||'移动后')+'　剩余行动 '+pending.copy.ap+'<br>'+(changes||'三项指标不变')
+ if(pending&&!pending.r.merges.length){
+ const moved=byId(pending.copy,pick.id)
+ tip+='<br>'+(links[pick.fam]?'移动后覆盖 '+pending.copy.buildings.filter(b=>supplies(moved,b)).length+' 座':breakdown(pending.copy,moved))
+ }
+ if(plot)tip='选仓址 · 点左上角，向右下占 3×3。'+(plot.cost?'红框建筑需搬走，直接搬迁需 '+plot.cost+' 点行动。点「去搬迁」返回地图。':'空地已备好，确认后地基固定，可撤销。')
+ $('tip').innerHTML=message||tip
+ $('survey').hidden=!projectMode||!!s.stage||!!s.result
+ $('survey').textContent=plot?'去搬迁':'选仓址'
+ $('confirm').textContent=plot?'放置地基':'确认移动'
+ $('hint').disabled=!!s.result||!s.ap
+ $('hint').textContent=s.ap?'找机会':'行动用完'
+ $('confirm').hidden=plot?!!plot.cost:!pending
+ $('undo').disabled=!stack.length&&!selected&&!plot
+ $('undo').textContent=selected||plot?'取消':'撤销'
+ $('rotate').disabled=!pick||pick.w===pick.h
+ $('rotate').textContent=turning?'不旋转':'旋转'
+ $('seed').textContent='换图 #'+s.seed
+ $('end').disabled=!!pending||!!plot
+ $('end').textContent=s.result?'再玩一次':'结束回合'
+}
+$('hint').onclick=()=>{
+ clear()
+ if(projectMode&&!city.stage){plot=siteChoices(city)[0];paint();return}
+ if(projectMode&&projectForecast(city).win){message='本轮结算即可通关。';paint();return}
+ if(!projectMode&&townReport(city).ready){message='三项都已达标，可以直接结束回合。';paint();return}
+ const opt=townOptions(city).find(v=>v.score>0)
+ if(!opt){message='没找到明显有利的一步。可以提前摆好同类建筑，或结束本轮。';paint();return}
+ selected=opt.id;turning=opt.rot;plan(opt.x,opt.y)
+ if(opt.pair)$('tip').innerHTML+=' · 先凑一对，为三合一做准备'
+}
+$('survey').onclick=()=>{
+ const open=!plot
+ if(plot)planned=plot
+ clear()
+ if(open){
+ const choices=siteChoices(city)
+ plot=choices.find(c=>c.x===planned?.x&&c.y===planned?.y)||choices[0]
+ }
+ paint()
+}
+$('confirm').onclick=()=>{
+ if(plot){
+ const copy=structuredClone(city)
+ if(reserveSite(copy,plot.x,plot.y)){stack.push(city);city=copy;clear();message='地基已放置，本轮开始施工。';paint()}
+ return
+ }
+ if(!pending)return
+ const before=townReport(city)
+ const gains=pending.report.values.map((n,i)=>Number((n-before.values[i]).toFixed(2))).map((v,i)=>v?titles[i]+' '+(v>0?'+':'')+v:'').filter(Boolean)
+ const action=pending.r.merges.map(r=>townNames[r.fam]+' Lv'+r.to).join('、')||'移动完成'
+ stack.push(city);city=pending.copy;clear()
+ message=action+'　'+(gains.join('　')||'本轮指标未变')
+ paint()}
+$('undo').onclick=()=>{if(!selected&&!plot&&stack.length)city=stack.pop();clear();paint()}
+$('rotate').onclick=()=>{turning=!turning;pending=null;message='';paint()}
+$('restart').onclick=()=>begin(city.seed)
+$('seed').onclick=()=>begin(city.seed+1)
+$('end').onclick=()=>{
+ if(city.result){begin(city.seed);return}
+ stack.push(structuredClone(city));clear();if(projectMode)projectEnd(city);else townEnd(city)
+ if(projectMode){
+ message=city.result||(!city.stage?'尚未放置地基，本轮建材没有投入工程。':city.stage===3?'仓楼已建成，结算时存入超过 18 的余粮。':'累计施工 '+city.work+' / '+projectRules.cost+'。幸福不足 56 时施工减半。')
+ paint();return
+ }
+ message=city.result||('上轮结算　'+city.records.at(-1).map((n,i)=>titles[i]+' '+n).join('　')+'<br>'+(city.streak?'再保持一轮即可通关。':'请留意新建筑的覆盖情况。'))
+ paint()
+}
+function showProject(s,report){
+ const f=projectForecast(s,report)
+ const [food,materials,happy]=report.values
+ const r=projectRules
+ const meter=(title,now,next,max)=>`<div class="row"><b>${title}</b><b>${now} → ${next} / ${max}</b></div><div class="bar"><div class="${next>=max?'full':''}" style="width:${100*next/max}%"></div></div>`
+ const note=plot?(plot.cost?'红框标出了需要搬走的建筑。点地图下的「去搬迁」，腾空后再点「选仓址」。':'选址可用。点「放置地基」开始施工。'):!s.stage?'先腾出 3×3 放地基。放好后每轮自动投入建材，之前的建材不保留。':
+ s.stage<3?(f.stage===3?'本轮完工！下轮开始存粮。':f.rate===1?'全速施工。幸福低于 56 时施工减半。':'幸福不足 56，施工减半。'):
+ f.win?'本轮结算即可通关。':'每轮先供应 18 口粮，余粮入仓。'
+ $('metrics').innerHTML='<h2>入冬前装满大粮仓</h2><p>第 8 轮结束前存满 90 粮，交付时粮食 ≥ 18、幸福 ≥ 58。</p>'+
+ meter('施工',s.work,s.result?s.work:f.work,r.cost)+meter('仓粮',s.grain,s.result?s.grain:f.grain,r.target)+
+ `<div class="row"><b>🌾 ${food}</b><b>🧱 ${materials}</b><b>❤ ${happy}</b></div>`+
+ (s.result?'<div id="result">'+s.result+'</div>':'<p>'+(pending?'移动预览 · ':'')+note+'</p>')
+}
+begin(1)
+</script></html>

@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>合并文明 · 河谷试炼</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:3vh 16px;max-width:970px;background:#f6f2e7;color:#25463e;font:15px/1.65 system-ui,"Microsoft Yahei",sans-serif}
+header,nav,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header,.row{justify-content:space-between}header{border-bottom:1px solid #cecbb9;padding-bottom:15px;margin-bottom:22px}
+h1{font: bold 25px serif;margin:0}h2{margin:4px 0;font-size:26px}small{color:#71694c}button{cursor:pointer;border:none;border-radius:8px;padding:9px 13px;background:#e6e3d4;color:inherit;font:inherit;font-weight:bold}button:hover{filter:brightness(.93)}button:disabled{opacity:.45;cursor:default}
+.active,#next{background:#225849;color:white}main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px}#map{display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);aspect-ratio:1;gap:3px;background:#c2bda1;border:6px solid #978e70;border-radius:14px}
+#map button{padding:0;border-radius:5px;font-size:clamp(11px,1.65vw,18px);line-height:1.2}
+.empty{background:#ede6ca}.field{background:#e6b86d}.wet{background:#b7d690;border-bottom:5px solid #4a9595}.water{background:#8bcacb}.lumber{background:#d7a580}.quarry{background:#bcc7d2}.granary{background:#f5dc88;font-size:22px!important}.core{background:#495848;color:white}
+#map .selected{outline:3px solid #fff;box-shadow:0 0 0 5px #235848;z-index:1}.spot{background:#fff7ac}.zone{background:#d1e7db}
+aside{display:flex;flex-direction:column;gap:12px}article{background:#fffdf6;border:1px solid #e4decb;border-radius:12px;padding:14px}p{margin:6px 0}.bad{color:#b14529}.good{color:#217568}#next{width:100%;font-size:17px}.track{display:flex;gap:3px;margin-top:8px}.track span{flex:1;text-align:center;border-radius:4px;font-size:13px;padding:3px 0}.now{outline:2px solid #235848}#note{min-height:30px;margin-top:8px;font-weight:bold}#tools{margin-top:10px}details{margin:12px 0}summary{cursor:pointer}#win{background:#f0d78d;padding:8px;text-align:center;border-radius:8px}
+@media(max-width:760px){main{grid-template-columns:1fr;gap:8px}header{margin-bottom:10px}body{padding-top:10px}#map button{font-size:3.4vw}}
+</style>
+<header><h1>合并文明　<small>河谷试炼</small></h1><nav id="tabs"></nav><a href="town.html" style="color:#225849">3 · 河谷新城 ↗</a><a href="granary.html">4 · 河谷大粮仓 ↗</a></header>
+<main><section><div id="map"></div><nav id="tools"></nav><div id="note" aria-live="polite"></div></section>
+<aside><div id="goal"></div><article id="supply"></article><article id="quest"></article>
+<button id="next">结束回合</button><div id="help"></div></aside></main>
+<script type="module">
+/*ENGINE*/
+const el=id=>document.getElementById(id)
+const labels={field:'田',water:'水',lumber:'木',quarry:'石',core:'村',granary:'仓'}
+let state,sel,historyList=[],rotating=false
+function reset(w,seed=1){state=start(w,seed);historyList=[];clearPick();render()}
+function clearPick(){sel=null;rotating=false}
+function save(){historyList.push(structuredClone(state))}
+function clickCell(x,y,b){
+ const s=state
+ if(s.result)return
+ if(b&&b.id!==sel){
+ if(b.core){clearPick();render('固定建筑，无法移动');return}
+ sel=b.id;rotating=false;render();return
+ }
+ if(sel){
+ if(b&&!rotating){clearPick();render();return}
+ save()
+ const r=move(s,sel,x,y,rotating)
+ if(r.err){historyList.pop();render(r.err);return}
+ clearPick();render(r.merges.length?'合成成功 · '+r.merges.map(v=>labels[v.fam]+' Lv'+v.to).join(' → '):'已移动');return
+ }
+ if(sites(s).some(p=>p.x===x&&p.y===y)){save();build(s,x,y);render('地基已就位，木石备齐后自动建造');return}
+ render('先点要搬的建筑，再点目标位置')
+}
+function render(note=''){
+ const s=state,w=s.wonder,a=income(s),pick=byId(s,sel),spots=sites(s)
+ el('tabs').innerHTML=['生命之源','丰收之年'].map((n,i)=>`<button class="${i===+w?'active':''}">${i+1} · ${n}</button>`).join('')
+ Array.from(el('tabs').children).forEach((b,i)=>b.onclick=()=>{if(i!==+w)reset(!!i,s.seed)})
+ const map=el('map');map.replaceChildren()
+ for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+ const x=origin+i,y=origin+j,p={x,y,w:1,h:1}
+ const b=s.buildings.find(c=>!rectDist(c,p))
+ if(b&&(x!==b.x||y!==b.y))continue
+ const t=document.createElement('button')
+ t.style.gridArea=`${j+1} / ${i+1} / span ${b?.h||1} / span ${b?.w||1}`
+ const site=!pick&&spots.some(q=>q.x===x&&q.y===y)
+ t.className=b?b.fam+(irrigated(s,b)?' wet':'')+(pick===b?' selected':''):site?'spot':pick?.fam==='water'&&rectDist(p,pick)<=pick.lvl?'zone':'empty'
+ t.textContent=b?b.fam==='granary'?phases[s.stage]:labels[b.fam]+(b.core?'':b.lvl):site?'＋':''
+ t.title=b?b.core?t.textContent:nameOf(b.fam,b.lvl):site?'以此格为左上角建仓':'空地'
+ t.onclick=()=>clickCell(x,y,b);map.append(t)
+ }
+ el('goal').innerHTML=`<div class="row"><b>第 ${s.turn} / ${s.limit} 回合</b><b>行动 ${s.ap}　<span class="bad">${'♥'.repeat(s.lives)}${'♡'.repeat(3-s.lives)}</span></b></div>
+ <h2>${w?'丰收之年':'生命之源'}</h2>${w?'在冬天来临前，建起大粮仓并存满 90 粮。':'旱情将持续 8 回合。让村民撑到雨季。'}${s.result?'<div id="win">'+s.result+'</div>':''}`
+ el('supply').innerHTML=`<div class="row"><b>粮食　产出 / 需求</b><b class="${a.food<a.need?'bad':'good'}">${a.food} / ${a.need}</b></div>缺粮一次扣一颗心。<br>${s.turn<s.limit&&!s.result?'下轮新增　'+shipment(s,s.turn+1).map(f=>labels[f]).join(' · ')+(w?'':'　需粮 '+(20+s.turn*8)):''}`
+ el('quest').innerHTML=w?`<b>大粮仓 · ${phases[s.stage]}</b><br>木材 ${s.wood} (+${a.wood})　石料 ${s.rock} (+${a.rock})<br>仓粮 ${s.grain} / 90<p>${['备齐 30 木、24 石即可选址，计入总造价。留出 3×3 空地。'+(spots.length?'点 ＋ 放地基，向右下占地。':s.wood>=30&&s.rock>=24?'请腾出空地。':''),'结算时消耗 70 木、54 石建仓。','每轮结余的粮食自动入仓。','仓廪充实，安度寒冬。'][s.stage]}</p>`:
+ `<b>旱地收成 (%)　已灌溉 ${a.wet} 块</b><div class="track">${dry.map((v,i)=>'<span class="'+(s.turn===i+1?'now':'')+'" style="background:hsl('+(v*.85)+',54%,79%)">'+v+'</span>').join('')}</div><p>水井、蓄水池、灌溉渠分别覆盖周围 1、2、3 格，含斜角。田地碰到水利范围就能保持全产，显示为绿色。</p>`
+ el('tools').innerHTML=`<button id="undo" ${historyList.length?'':'disabled'}>撤销</button><button id="rot" ${pick&&pick.w!==pick.h?'':'disabled'}>${rotating?'取消旋转':'旋转'}</button><button id="again">重试</button><button id="change">换落点 #${s.seed}</button>`
+ el('undo').onclick=()=>{state=historyList.pop();clearPick();render()}
+ el('again').onclick=()=>reset(w,s.seed)
+ el('change').onclick=()=>reset(w,s.seed+1)
+ el('rot').onclick=()=>{rotating=!rotating;render()}
+ el('note').textContent=note||(pick?nameOf(pick.fam,pick.lvl)+' · '+moveCost(pick)+' 行动 · '+(rotating?'点原建筑或空地旋转':'点空地移动，再点自身取消'):'点建筑，再点目标左上格。三座同类同级共边相连即可合并。')
+ el('help').innerHTML='<small>每轮 3 点行动，移动按占地收费，主动合并可返还行动。数字表示等级，最高 3 级。'+(w?'木为伐木场，石为采石场。':'每轮需粮增加 8。')+'村庄固定。</small>'
+ el('next').textContent=s.result?(w?'重新挑战':'挑战大粮仓'):'结束回合'
+ el('next').onclick=()=>{if(s.result){reset(true,s.seed);return}save();clearPick();advance(s);render(a.food<a.need?'上轮缺粮，失去一颗心':'')}
+}
+reset(false)
+</script></html>

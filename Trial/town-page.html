@@ -1,0 +1,245 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>河谷新城 · 合并文明</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1060px;background:#f4f1e6;color:#223f37;font:15px/1.5 "Microsoft YaHei",sans-serif;padding:18px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{margin-bottom:16px}h1,h2,p{margin:0}h1{font: bold 28px serif}h2{font-size:17px}small,.sub{color:#607266;font-size:13px}a{color:#286352}button{color:inherit;font:inherit;cursor:pointer;border:0;border-radius:8px;background:#e1e4d6;padding:7px 12px;font-weight:bold}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){filter:brightness(.96)}button:focus-visible{outline:3px solid #f88332}
+main{display:grid;grid-template-columns:minmax(0,1fr) 335px;gap:20px}
+#board{display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);aspect-ratio:1;background:#a6ab90;border:6px solid #7e9276;gap:3px;border-radius:14px;overflow:hidden}
+#board button{min-width:0;position:relative;padding:0;border-radius:6px;line-height:1.2;display:grid;place-content:center;justify-items:center;font-size:clamp(11px,1.2vw,15px);background:var(--bg,#e8e6d1)}
+#board .vacant{background:linear-gradient(145deg,#e6e5cf,#dedfc4)}
+#board .zone{background:#b7ddca}#board .dim{opacity:.53}#board .hit{box-shadow:inset 0 0 0 3px #168355}
+#board .chosen{box-shadow:inset 0 0 0 4px #e48222;background:#fff0c1}
+#board .target{box-shadow:inset 0 0 0 3px #db7717;background:#ffedb3}
+i{font:normal clamp(18px,2.35vw,30px)/1.15 "Segoe UI Emoji",sans-serif}
+sup,em{position:absolute;font:bold 11px/1.35 sans-serif;right:3px;top:3px;border-radius:4px;padding:0 3px;background:#ffffffa8}em{background:#17664e;color:white;right:auto;left:2px;top:2px}#board .new:after{content:'';position:absolute;bottom:4px;right:4px;width:7px;height:7px;background:#f88332;border-radius:50%}
+nav{justify-content:start;margin-top:10px}aside{display:flex;flex-direction:column;gap:10px}article,#tip{background:#fffef7;border:1px solid #d8dbca;border-radius:13px;padding:14px}#tip{margin-top:10px;min-height:66px}#tip b{margin-right:10px}.bar{height:7px;border-radius:4px;background:#e8e6d9;margin:4px 0 10px;overflow:hidden}.bar div{height:100%;background:#d89d46}.bar .full{background:#238065}.positive{color:#09724b}.negative{color:#af4829}#end,#confirm{background:#1b5a48;color:white}#end{padding:13px;font-size:17px}#confirm{margin-left:auto}.rule{display:flex;justify-content:space-between;margin:6px 0}.rule strong{color:#157054}details{font-size:14px}summary{cursor:pointer;font-weight:bold}#result{background:#ffe1a1;padding:8px;border-radius:6px}#status{margin-bottom:7px}#hint{min-height:22px}#tools button{font-size:14px}
+@media(max-width:790px){main{grid-template-columns:1fr;gap:10px}body{padding:9px}header{margin-bottom:10px}#board button{font-size:clamp(9px,2.5vw,14px)}i{font-size:clamp(16px,5vw,29px)}sup,em{font-size:9px;top:1px;padding:0 1px}#board{gap:2px;border-width:3px}#tools button{padding:6px}#board .new:after{width:5px;height:5px;bottom:1px;right:1px}#tip,article{padding:9px}h1{font-size:23px}}
+
+#board .zone{outline:2px dashed #197157;outline-offset:-3px}
+#board .tile{align-content:center;gap:1px}
+#board .hit{outline:3px solid #14704c;outline-offset:-3px}
+#board .mate{outline:2px dashed #83519b;outline-offset:-3px;opacity:1}
+#board .new:after{bottom:auto;top:4px;left:4px;width:8px;height:8px}
+#board i{font-size:clamp(18px,1.9vw,24px)}
+.out{font:600 clamp(10px,1.05vw,13px)/1.3 sans-serif;border-radius:5px;background:#ffffffb8;padding:0 4px}
+.boost{background:#195e46;color:white}
+#board .vacant{font-weight:800;color:#17634a}
+#board .combo{color:#713686;background:#ebdff0}
+#hint{background:#f4d387}#guide{margin:0 0 6px;font-size:14px}
+#tip{margin-top:6px}#tools{gap:5px}#tools button{padding:7px 9px}
+@media(max-width:790px){#board .out{font-size:clamp(8px,2.25vw,12px);padding:0 1px}#board i{font-size:clamp(12px,3.5vw,20px)}#board .tile{gap:0}#board .new:after{width:5px;height:5px}#guide{font-size:12px}#tools button{font-size:12px;padding:5px}}
+@media(min-width:791px) and (max-width:935px){main{grid-template-columns:minmax(0,1fr) 290px;gap:10px}#board .tile{gap:0}#board i{font-size:16px}}
+#board .plot{outline:3px dashed #226b63;outline-offset:-3px}
+#board .blocker{outline:3px solid #ad4624;outline-offset:-3px}
+#board .landmark{background:#f9df9a;box-shadow:inset 0 0 0 5px #b48239;font-size:clamp(13px,2vw,24px)}
+#board .landmark i{font-size:clamp(30px,5vw,64px)}
+#survey{background:#215647;color:white}
+#metrics p{margin:5px 0}
+</style>
+<header><div><small>合并文明　/　河谷试炼　03</small><h1>河谷新城</h1></div><nav><a href="granary.html">河谷大粮仓</a><a href="index.html">前两关 ↗</a></nav></header>
+<main><section><div id="status" class="row"></div><div id="guide"><b>加成</b>　紧邻一圈，含四角，同类可叠加。　<b>合并</b>　同类同级 3 座共边，斜角不算。</div><div id="board"></div>
+<nav id="tools"><button hidden id="survey">仓址</button><button id="hint">找机会</button><button id="undo">撤销</button><button id="rotate">旋转</button><button id="restart">重试</button><button id="seed"></button><button hidden id="confirm">确认移动</button></nav>
+<div id="tip" aria-live="polite"></div></section>
+<aside><article id="metrics"></article><button id="end">结束回合</button>
+<article><h2>街区加成 <small>一级效果 · 受益座数</small></h2><div id="rules"></div><p class="sub">底标为实际产出或住户评分，绿底表示已获加成。带 + 的设施只提升周边。橙点为本轮新增。</p></article>
+<article id="incoming"></article>
+<article><details><summary>合并与加成规则</summary>
+<p>先点建筑，再点空地作为左上角，预览后确认。再点原建筑取消选择。移动或旋转按占地格数收费，每轮重置为 4 点。村庄固定。</p>
+<p>同类同级 3 座共边连通且有空间时自动合并。主动合并可返还行动。住宅每升一级住户数变为 3 倍。</p>
+<p>田地产粮，伐木场和采石场产建材。三级基础产量依次为 2、15、60。每户基础幸福 40，按住户数加权得出当前居住评分。上轮幸福和当前评分各占一半，开局幸福为 70。幸福向下取整，粮食、建材保留小数。</p>
+<p>设施只影响紧邻外圈，含四角。接触多格也只算一次。所有适用设施的加成直接相加。Lv1、2、3 水利和工坊分别增产 10%、30%、80%，集市和园林分别加 5、15、40 点。</p></details></article></aside></main>
+<script type="module">
+/*ENGINE*/
+const $=id=>document.getElementById(id)
+const glyph={house:'🏠',core:'🏛️',water:'💧',park:'🌳',market:'⛺',shop:'⚒️',field:'🌾',lumber:'🪵',quarry:'⛰️'}
+const colors={house:'#f3c5a8',core:'#c5c2dc',water:'#9fdbe7',park:'#a9d9b3',market:'#ebb7c8',shop:'#f8cc81',field:'#d8e9a5',lumber:'#dfbf98',quarry:'#c1d1df'}
+const titles=['🌾 粮食','🧱 建材','❤ 本轮幸福']
+function badge(b,report){
+ if(b.core)return ''
+ const icon=({water:'🌾',field:'🌾',shop:'🧱',lumber:'🧱',quarry:'🧱'})[b.fam]||'❤'
+ const amount=links[b.fam]?'+'+strength(b.fam,b.lvl)+(icon==='❤'?'':'%'):Number(report.outputs[b.id].toFixed(2))
+ return icon+amount
+}
+let planned=null,plot=null,city,selected,turning,pending,stack=[],message=''
+function clear(){plot=null;selected=null;turning=false;pending=null;message=''}
+function begin(seed){city=projectMode?projectStart(seed):townStart(seed);stack=[];clear();planned=null;if(projectMode)plot=siteChoices(city)[0];paint()}
+function breakdown(s,b){
+ const providers=s.buildings.filter(a=>supplies(a,b))
+ if(!providers.length)return '暂无加成'
+ const unit=b.fam==='house'?' 点':'%'
+ const parts=providers.map(a=>townNames[a.fam]+' Lv'+a.lvl+' +'+strength(a.fam,a.lvl)+unit)
+ return parts.join('　')+'　合计 +'+providers.reduce((n,a)=>n+strength(a.fam,a.lvl),0)+unit
+}
+function effectText(b){
+ const n=strength(b.fam,b.lvl)
+ return links[b.fam].map(k=>townNames[k]).join('、')+(['park','market'].includes(b.fam)?' 幸福 +'+n:' 增产 '+n+'%')
+}
+function plan(x,y){
+ const copy=structuredClone(city)
+ const r=move(copy,selected,x,y,turning)
+ pending=r.err?null:{x,y,copy,r,report:townReport(copy)}
+ message=r.err||''
+ paint()
+}
+function choose(b,x,y){
+ if(city.result)return
+ if(plot){
+ const proposal=siteChoices(city).find(p=>p.x===x&&p.y===y)
+ if(proposal){plot=proposal;message='';paint();return}
+ message='选左上角，向右下留出 3×3，不能覆盖村庄。';paint();return
+ }
+ if(b){
+ if(b.id===selected&&turning){plan(x,y);return}
+ const cancel=b.id===selected
+ clear()
+ if(b.core)message='村庄固定，不能移动。'
+ else if(!cancel)selected=b.id
+ paint()
+ }else if(selected)plan(x,y)
+ else{message='先选一座建筑。';paint()}
+}
+function paint(){
+ const s=city,report=townReport(s),pick=byId(s,selected),map=$('board')
+ $('status').innerHTML=`<b>第 ${s.turn} / 8 回合　·　行动 ${s.ap}</b><span>连续达标 ${s.streak} / 2</span>`
+ if(projectMode)$('status').innerHTML=`<b>第 ${s.turn} / 8 回合　·　行动 ${s.ap}</b><span>大粮仓　${projectStages[s.stage]}</span>`
+ const options=pick&&!pending?townOptions(s,selected,turning):[]
+ map.replaceChildren()
+ for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+ const x=origin+i,y=origin+j,p={x,y,w:1,h:1}
+ const b=s.buildings.find(c=>!rectDist(c,p))
+ if(b&&(b.x!==x||b.y!==y))continue
+ const t=document.createElement('button')
+ t.style.gridArea=`${j+1} / ${i+1} / span ${b?.h||1} / span ${b?.w||1}`
+ const focus=pending?(byId(pending.copy,pick.id)||pending.copy.buildings.find(c=>c.fam===pick.fam&&c.id>=s.nextId)):pick
+ const survivor=b&&(pending?byId(pending.copy,b.id):b)
+ const hit=survivor&&focus&&(supplies(focus,survivor)||supplies(survivor,focus))
+ const zone=focus&&links[focus.fam]&&rectDist(focus,b||p)===1
+ const dest=pending&&{x:pending.x,y:pending.y,w:turning?pick.h:pick.w,h:turning?pick.w:pick.h}
+ t.className=[b?'tile':'vacant',b&&s.fresh.includes(b.id)?'new':'',dest&&!rectDist(dest,b||p)?'target':b&&b===pick?'chosen':hit?'hit':zone?'zone':pick&&b?'dim':''].join(' ')
+ const option=options.find(v=>v.x===x&&v.y===y)
+ if(!b&&option){
+ t.textContent=option.merge?'合':option.gain?'↑':'凑对'
+ if(option.merge)t.className+=' combo'
+ }
+ if(b){
+ if(pick&&b!==pick&&b.fam===pick.fam&&b.lvl===pick.lvl)t.className+=' mate'
+ t.style.backgroundColor=colors[b.fam]
+ const count=Object.keys(report.effects[b.id]||{}).length
+ t.innerHTML=`<i>${glyph[b.fam]}</i>${townNames[b.fam]}${b.core?'':'<sup>'+b.lvl+'</sup>'}${b.core?'':'<span class="out '+(count?'boost':'')+'">'+badge(b,report)+'</span>'}`
+ t.title=townNames[b.fam]+' '+badge(b,report)+(links[b.fam]?' · '+effectText(b):'')
+ }else t.title='空地 '+(i+1)+','+(j+1)
+ if(b?.fam==='granary'){
+ t.className='landmark'
+ t.innerHTML='<i>'+['','🚧','🏗️','🏛️','🌾'][s.stage]+'</i>'+projectStages[s.stage]+'<small>'+s.grain+' / '+projectRules.target+' 粮</small>'
+ }
+ const mark=plot||(!s.stage&&planned)
+ if(mark&&!pick&&!rectDist(mark,b||p))t.className+=b?' blocker':' plot'
+ t.onclick=()=>choose(b,x,y)
+ map.append(t)
+ }
+ const forecast=pending?.report||report
+ const delta=forecast.values.map((v,i)=>Number((v-report.values[i]).toFixed(2)))
+ const changes=delta.map((v,i)=>v?`<b class="${v>0?'positive':'negative'}">${titles[i]} ${v>0?'+':''}${v}</b>`:'').join('')
+ if(projectMode)showProject(s,forecast)
+ else $('metrics').innerHTML='<h2>迎接定居者</h2><p>8 回合内，连续两轮让三项同时达标。</p><br>'+titles.map((name,i)=>{
+ const n=forecast.values[i],goal=goalValues[i]
+ return `<div class="row"><b>${name}</b><b>${pending?report.values[i]+' → ':''}${n} / ${goal} ${n>=goal?'✓':''}</b></div><div class="bar"><div class="${n>=goal?'full':''}" style="width:${Math.min(100,n/goal*100)}%"></div></div>`
+ }).join('')+(s.result?'<div id="result">'+s.result+'</div>':pending?'预览中，确认后生效。':report.ready?'<b class="positive">本轮已达标，可以结算。</b>':'还差 '+titles.filter((_,i)=>report.values[i]<goalValues[i]).join('、'))
+ $('metrics').innerHTML+='<p class="sub">'+(s.turn===1?'初始幸福 ':'上轮幸福 ')+forecast.previous+' 与当前居住评分 '+Number(forecast.comfort.toFixed(2))+' 各占一半。只在回合结束时结算。</p>'
+ $('rules').innerHTML=Object.keys(links).map(k=>{
+ const n=Object.values(forecast.effects).filter(e=>e[k]).length
+ const all=(pending?.copy||s).buildings.filter(b=>links[k].includes(b.fam)).length
+ return `<div class="rule"><span>${glyph[k]} ${townNames[k]} ${badge({fam:k,lvl:1})} → ${links[k].map(t=>townNames[t]).join('、')}</span><strong>${n} / ${all} 座</strong></div>`
+ }).join('')
+ $('incoming').innerHTML=s.result?'本局合并 '+(s.stats.merges+s.stats.landingMerges)+' 次':s.turn===8?'最后一轮，结算前可撤销。':'<b>下轮新增</b>　'+(waves[s.turn].map(f=>townNames[f]).join('、')||'无需接收新建筑')
+ let tip='产量 Lv1 ＝ 2，Lv2 ＝ 15，Lv3 ＝ 60。三合一基础净增 9 或 15。<br>🌾 粮食　🧱 建材　❤ 住户评分（影响结算幸福）'
+ if(pick){
+ const effects=breakdown(s,pick)
+ tip=`<b>${townNames[pick.fam]} Lv${pick.lvl}</b>移动需 ${moveCost(pick)} 点　${turning?'旋转中，可点自身原地旋转':''}<br>`+(links[pick.fam]?'紧邻一圈 · '+effectText(pick)+' · 覆盖 '+s.buildings.filter(c=>supplies(pick,c)).length+' 座':effects||'暂无加成')
+ }
+ if(pick&&!pending){
+ tip+='<br>绿框有加成关系，紫框同类同级。合 = 可合并，↑ = 有指标提高。'
+ if(moveCost(pick)>s.ap)tip+=' 行动不足。'
+ }
+ if(pending)tip='<b>'+townNames[pick.fam]+' → 第 '+(pending.y-origin+1)+' 行第 '+(pending.x-origin+1)+' 列</b>'+(pending.r.merges.map(r=>'合成 '+townNames[r.fam]+' Lv'+r.to).join('、')||'移动后')+'　剩余行动 '+pending.copy.ap+'<br>'+(changes||'三项指标不变')
+ if(pending&&!pending.r.merges.length){
+ const moved=byId(pending.copy,pick.id)
+ tip+='<br>'+(links[pick.fam]?'移动后覆盖 '+pending.copy.buildings.filter(b=>supplies(moved,b)).length+' 座':breakdown(pending.copy,moved))
+ }
+ if(plot)tip='选仓址 · 点左上角，向右下占 3×3。'+(plot.cost?'红框建筑需搬走，直接搬迁需 '+plot.cost+' 点行动。点「去搬迁」返回地图。':'空地已备好，确认后地基固定，可撤销。')
+ $('tip').innerHTML=message||tip
+ $('survey').hidden=!projectMode||!!s.stage||!!s.result
+ $('survey').textContent=plot?'去搬迁':'选仓址'
+ $('confirm').textContent=plot?'放置地基':'确认移动'
+ $('hint').disabled=!!s.result||!s.ap
+ $('hint').textContent=s.ap?'找机会':'行动用完'
+ $('confirm').hidden=plot?!!plot.cost:!pending
+ $('undo').disabled=!stack.length&&!selected&&!plot
+ $('undo').textContent=selected||plot?'取消':'撤销'
+ $('rotate').disabled=!pick||pick.w===pick.h
+ $('rotate').textContent=turning?'不旋转':'旋转'
+ $('seed').textContent='换图 #'+s.seed
+ $('end').disabled=!!pending||!!plot
+ $('end').textContent=s.result?'再玩一次':'结束回合'
+}
+$('hint').onclick=()=>{
+ clear()
+ if(projectMode&&!city.stage){plot=siteChoices(city)[0];paint();return}
+ if(projectMode&&projectForecast(city).win){message='本轮结算即可通关。';paint();return}
+ if(!projectMode&&townReport(city).ready){message='三项都已达标，可以直接结束回合。';paint();return}
+ const opt=townOptions(city).find(v=>v.score>0)
+ if(!opt){message='没找到明显有利的一步。可以提前摆好同类建筑，或结束本轮。';paint();return}
+ selected=opt.id;turning=opt.rot;plan(opt.x,opt.y)
+ if(opt.pair)$('tip').innerHTML+=' · 先凑一对，为三合一做准备'
+}
+$('survey').onclick=()=>{
+ const open=!plot
+ if(plot)planned=plot
+ clear()
+ if(open){
+ const choices=siteChoices(city)
+ plot=choices.find(c=>c.x===planned?.x&&c.y===planned?.y)||choices[0]
+ }
+ paint()
+}
+$('confirm').onclick=()=>{
+ if(plot){
+ const copy=structuredClone(city)
+ if(reserveSite(copy,plot.x,plot.y)){stack.push(city);city=copy;clear();message='地基已放置，本轮开始施工。';paint()}
+ return
+ }
+ if(!pending)return
+ const before=townReport(city)
+ const gains=pending.report.values.map((n,i)=>Number((n-before.values[i]).toFixed(2))).map((v,i)=>v?titles[i]+' '+(v>0?'+':'')+v:'').filter(Boolean)
+ const action=pending.r.merges.map(r=>townNames[r.fam]+' Lv'+r.to).join('、')||'移动完成'
+ stack.push(city);city=pending.copy;clear()
+ message=action+'　'+(gains.join('　')||'本轮指标未变')
+ paint()}
+$('undo').onclick=()=>{if(!selected&&!plot&&stack.length)city=stack.pop();clear();paint()}
+$('rotate').onclick=()=>{turning=!turning;pending=null;message='';paint()}
+$('restart').onclick=()=>begin(city.seed)
+$('seed').onclick=()=>begin(city.seed+1)
+$('end').onclick=()=>{
+ if(city.result){begin(city.seed);return}
+ stack.push(structuredClone(city));clear();if(projectMode)projectEnd(city);else townEnd(city)
+ if(projectMode){
+ message=city.result||(!city.stage?'尚未放置地基，本轮建材没有投入工程。':city.stage===3?'仓楼已建成，结算时存入超过 18 的余粮。':'累计施工 '+city.work+' / '+projectRules.cost+'。幸福不足 56 时施工减半。')
+ paint();return
+ }
+ message=city.result||('上轮结算　'+city.records.at(-1).map((n,i)=>titles[i]+' '+n).join('　')+'<br>'+(city.streak?'再保持一轮即可通关。':'请留意新建筑的覆盖情况。'))
+ paint()
+}
+function showProject(s,report){
+ const f=projectForecast(s,report)
+ const [food,materials,happy]=report.values
+ const r=projectRules
+ const meter=(title,now,next,max)=>`<div class="row"><b>${title}</b><b>${now} → ${next} / ${max}</b></div><div class="bar"><div class="${next>=max?'full':''}" style="width:${100*next/max}%"></div></div>`
+ const note=plot?(plot.cost?'红框标出了需要搬走的建筑。点地图下的「去搬迁」，腾空后再点「选仓址」。':'选址可用。点「放置地基」开始施工。'):!s.stage?'先腾出 3×3 放地基。放好后每轮自动投入建材，之前的建材不保留。':
+ s.stage<3?(f.stage===3?'本轮完工！下轮开始存粮。':f.rate===1?'全速施工。幸福低于 56 时施工减半。':'幸福不足 56，施工减半。'):
+ f.win?'本轮结算即可通关。':'每轮先供应 18 口粮，余粮入仓。'
+ $('metrics').innerHTML='<h2>入冬前装满大粮仓</h2><p>第 8 轮结束前存满 90 粮，交付时粮食 ≥ 18、幸福 ≥ 58。</p>'+
+ meter('施工',s.work,s.result?s.work:f.work,r.cost)+meter('仓粮',s.grain,s.result?s.grain:f.grain,r.target)+
+ `<div class="row"><b>🌾 ${food}</b><b>🧱 ${materials}</b><b>❤ ${happy}</b></div>`+
+ (s.result?'<div id="result">'+s.result+'</div>':'<p>'+(pending?'移动预览 · ':'')+note+'</p>')
+}
+begin(1)
+</script></html>
